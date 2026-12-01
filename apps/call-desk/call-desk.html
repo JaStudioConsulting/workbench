@@ -663,9 +663,9 @@ select.lx-in{padding:0 8px}
 
   /* ---------- draft ---------- */
   async function draftFromCall() {
-    var st = lastSt, tr = txt(st.call && st.call.transcript);
+    var st = lastSt, myT = T, tr = txt(st.call && st.call.transcript);
     if (!tr) return;
-    T.drafting = true; T.draftErr = ""; paint();
+    myT.drafting = true; myT.draftErr = ""; paint();
     try {
       var data = "=== CANDIDATE ===\n" + ((st.cand && st.cand.name) || "") +
         "\n\n=== JOB ===\n" + ((st.job && st.job.title) || "") + (st.job && st.job.company ? " | " + st.job.company : "") +
@@ -673,7 +673,7 @@ select.lx-in{padding:0 8px}
       var a = await C.ask(P_DRAFT, data, { json: true });
       a = a || {};
       var f = blankForm();
-      var old = T.form || getForm(st);
+      var old = myT.form || getForm(st);
       f.person_global_status_id = old.person_global_status_id || DEFAULT_STATUS;
       f.acts = Object.assign({}, old.acts);
       f.add_note = old.add_note !== false;
@@ -686,10 +686,11 @@ select.lx-in{padding:0 8px}
       f.gender = GENDER[a.gender_hint] ? a.gender_hint : "";
       f.note = nodash(txt(a.note));
       f.ai = a;
-      T.form = f;
-      persistNow();
-    } catch (e) { T.draftErr = errMsg(e); }
-    T.drafting = false; paint();
+      myT.form = f;
+      if (T === myT) persistNow();
+      else { try { st.saveCall({ loxo: Object.assign({}, (st.call && st.call.loxo) || {}, { draft: f }) }); } catch (e) { } }
+    } catch (e) { myT.draftErr = errMsg(e); }
+    myT.drafting = false; paint();
   }
   function numStr(v) {
     if (v == null || v === "") return "";
@@ -706,7 +707,7 @@ select.lx-in{padding:0 8px}
 
   /* ---------- send (the ONLY place that writes) ---------- */
   async function send() {
-    var st = lastSt, c = st.cand || {}, j = st.job || {};
+    var st = lastSt, myT = T, c = st.cand || {}, j = st.job || {};
     if (!c.loxoPersonId || !j.loxoJobId || T.sending) return;
     var sentBefore = !!(st.call && st.call.loxo && st.call.loxo.sentAt);
     if (sentBefore && !T.confirm) { T.confirm = true; paint(); return; }
@@ -765,11 +766,11 @@ select.lx-in{padding:0 8px}
         res += "\n" + who + " | moved from " + before + " to " + after + " | " + by;
       }
       if (lines.length) res += "\n" + lines.join("\n");
-      finish(res, true);
+      finish(res, true, st, myT);
     } catch (x) {
       if (x && x.pre) {
-        T.sendErr = x.msg + " Nothing was sent.";
-        T.sending = false; paint();
+        myT.sendErr = x.msg + " Nothing was sent.";
+        myT.sending = false; paint();
         return;
       }
       var msg = "Stopped at " + (x && x.step ? x.step : "a step") + ": " + ((x && x.msg) || errMsg(x)) +
@@ -777,14 +778,13 @@ select.lx-in{padding:0 8px}
         (x && x.left && x.left.length ? "\nNot done: " + x.left.join(", ") : "") +
         (lines.length ? "\n" + lines.join("\n") : "") +
         "\nCheck Loxo before you send again.";
-      finish(msg, false);
+      finish(msg, false, st, myT);
     }
   }
-  function finish(text, ok) {
-    var st = lastSt;
-    var lx = Object.assign({}, (st.call && st.call.loxo) || {}, { draft: T.form, result: text, sentAt: Date.now() });
-    T.sending = false;
-    T.sendErr = ok ? "" : "x";
+  function finish(text, ok, st, myT) {
+    var lx = Object.assign({}, (st.call && st.call.loxo) || {}, { draft: myT.form, result: text, sentAt: Date.now() });
+    myT.sending = false;
+    myT.sendErr = ok ? "" : "x";
     try { st.saveCall({ loxo: lx }); } catch (e) { }
     toast(ok ? "Sent to Loxo." : "Loxo send stopped. See the result.");
     // If the host doesn't re-render right away, show the result anyway.
@@ -794,8 +794,8 @@ select.lx-in{padding:0 8px}
 
   /* ---------- render ---------- */
   function render(el, st) {
-    lastEl = el; lastSt = st;
     if (!T || T.key !== keyOf(st)) { if (saveTimer) persistNow(); T = freshT(st); }
+    lastEl = el; lastSt = st;
     var c = st.cand, j = st.job;
     if (!c || !j) {
       el.innerHTML = '<div class="lx"><p class="lx-muted">Pick a candidate and a job first.</p></div>';
@@ -1077,10 +1077,11 @@ async function undo() {
   if (h.col === "jobs" && !S.jobs[S.jobId]) S.jobId = "";
   render(); toast("Undid: " + h.label + ".");
 }
-async function patchCall(data) {
-  const k = callKey(); if (!k) return;
+const here = () => ({ k: callKey(), candId: S.candId, jobId: S.jobId });
+async function patchCall(data, at) {
+  at = at || here(); const k = at.k; if (!k) return;
   mark(data.writeupHtml !== undefined && Object.keys(data).length <= 2 ? "write-up edit" : "call change", "calls", k, S.calls[k]);
-  const next = Object.assign({}, call(), data, { candId: S.candId, jobId: S.jobId, updatedAt: Date.now() });
+  const next = Object.assign({}, S.calls[k] || {}, data, { candId: at.candId, jobId: at.jobId, updatedAt: Date.now() });
   S.calls[k] = next; await put("calls", k, next);
 }
 async function saveCand(data) { const id = S.candId; if (!id) return; mark(data.resume ? "resume edit" : data.name ? "name change" : "candidate change", "cands", id, S.cands[id]); const next = Object.assign({}, S.cands[id], data); S.cands[id] = next; await put("cands", id, next); render(); }
@@ -1280,13 +1281,13 @@ async function buildBrief() {
   } catch (e) { toast("Brief failed: " + errText(e)); }
   S.busy.brief = false; render();
 }
-async function checkFit() {
-  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+async function checkFit(at) {
+  at = at || here(); const c = S.cands[at.candId], j = S.jobs[at.jobId]; if (!c || !j) return toast("Pick a candidate and a job first.");
   if (!j.brain) return toast("Build the role brief first.");
   S.busy.fit = true; render();
   try {
-    const f = await ask(P_FIT, "=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== RESUME ===\n" + cut(c.resumeText, 50000) + "\n\n=== CALL TRANSCRIPT ===\n" + cut(call().transcript || "(none yet)", 50000), { json: true, tier: "complex" });
-    await patchCall({ fit: f, fitAt: Date.now() });
+    const f = await ask(P_FIT, "=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== RESUME ===\n" + cut(c.resumeText, 50000) + "\n\n=== CALL TRANSCRIPT ===\n" + cut((S.calls[at.k] || {}).transcript || "(none yet)", 50000), { json: true, tier: "complex" });
+    await patchCall({ fit: f, fitAt: Date.now() }, at);
   } catch (e) { toast("Fit check failed: " + errText(e)); }
   S.busy.fit = false; render();
 }
@@ -1300,25 +1301,25 @@ function wuToHtml(w) {
   return h + "<p><b>CV attached.</b></p>";
 }
 async function writeUp() {
-  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  const at = here(), c = cand(), j = job(), cl = () => S.calls[at.k] || {}; if (!c || !j) return toast("Pick a candidate and a job first.");
   if (!j.brain) return toast("Build the role brief first.");
   S.view = "write";
-  if (!call().fit) await checkFit();
+  if (!cl().fit) await checkFit(at);
   S.busy.write = true; render();
   try {
-    const w = await ask(P_WRITE, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== JOB ===\n" + j.title + (j.company ? " at " + j.company : "") + "\n\n=== SOURCES (may name the client contact) ===\n" + cut(jobContext(j), 20000) + "\n\n=== FIT CHECK ===\n" + JSON.stringify(call().fit || {}) + "\n\n=== RESUME ===\n" + cut(c.resumeText, 50000) + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(call().transcript || "(none)", 60000), { json: true, tier: "complex" });
-    await patchCall({ writeupHtml: clean(wuToHtml(w)), writeupSubject: nodash(w.subject || ""), callOnly: AR(w.call_only).filter(Boolean).map(nodash), writeAt: Date.now() });
+    const w = await ask(P_WRITE, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== JOB ===\n" + j.title + (j.company ? " at " + j.company : "") + "\n\n=== SOURCES (may name the client contact) ===\n" + cut(jobContext(j), 20000) + "\n\n=== FIT CHECK ===\n" + JSON.stringify(cl().fit || {}) + "\n\n=== RESUME ===\n" + cut(c.resumeText, 50000) + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(cl().transcript || "(none)", 60000), { json: true, tier: "complex" });
+    await patchCall({ writeupHtml: clean(wuToHtml(w)), writeupSubject: nodash(w.subject || ""), callOnly: AR(w.call_only).filter(Boolean).map(nodash), writeAt: Date.now() }, at);
   } catch (e) { toast("Write-up failed: " + errText(e)); }
   S.busy.write = false; S.wuFocus = false; render();
 }
 async function makeEmail() {
-  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  const at = here(), c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
   if (!(call().transcript || "").trim()) toast("No transcript yet, so the email will be general.");
   S.busy.email = true; render();
   try {
     const e = await ask(P_EMAIL, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain || { title: j.title, company: j.company }) + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(call().transcript || "(none)", 60000), { json: true });
     const em = { subject: nodash(e.subject), body: nodash(e.body) };
-    await patchCall({ email: em }); emailSheet(em);
+    await patchCall({ email: em }, at); if (callKey() === at.k) emailSheet(em);
   } catch (e) { toast("Email failed: " + errText(e)); }
   S.busy.email = false; render();
 }
@@ -2008,17 +2009,17 @@ Return JSON only:
 
 const PREP_FIELDS = [["when", "Date and time"], ["format", "Format (on site, video, phone)"], ["who", "Who they meet"], ["where", "Address or link"], ["length", "How long"], ["other", "Anything else they should know"]];
 async function buildPrep() {
-  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  const at = here(), c = cand(), j = job(), cl = () => S.calls[at.k] || {}; if (!c || !j) return toast("Pick a candidate and a job first.");
   if (!j.brain) return toast("Build the role brief first.");
   S.view = "prep"; S.busy.prep = true; render();
   try {
-    if (!call().fit) await checkFit();
-    const iv = call().interview || {};
+    if (!cl().fit) await checkFit(at);
+    const iv = cl().interview || {};
     const ivText = PREP_FIELDS.map(([k, l]) => iv[k] ? l + ": " + iv[k] : "").filter(Boolean).join("\n") || "(none given)";
     const p = await ask(P_PREP, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== JOB ===\n" + j.title + (j.company ? " at " + j.company : "") +
-      "\n\n=== JOB DESCRIPTION AND SOURCES ===\n" + cut(jobContext(j), 30000) + "\n\n=== INTERVIEW DETAILS ===\n" + ivText + "\n\n=== FIT CHECK ===\n" + JSON.stringify(call().fit || {}) +
-      "\n\n=== RESUME ===\n" + cut(c.resumeText, 40000) + "\n\n=== CALL NOTES (private, use only to choose what to lead with) ===\n" + cut(call().transcript || "(none)", 40000), { json: true, tier: "complex" });
-    await patchCall({ prep: ruleDeep(p), prepAt: Date.now() });
+      "\n\n=== JOB DESCRIPTION AND SOURCES ===\n" + cut(jobContext(j), 30000) + "\n\n=== INTERVIEW DETAILS ===\n" + ivText + "\n\n=== FIT CHECK ===\n" + JSON.stringify(cl().fit || {}) +
+      "\n\n=== RESUME ===\n" + cut(c.resumeText, 40000) + "\n\n=== CALL NOTES (private, use only to choose what to lead with) ===\n" + cut(cl().transcript || "(none)", 40000), { json: true, tier: "complex" });
+    await patchCall({ prep: ruleDeep(p), prepAt: Date.now() }, at);
   } catch (e) { toast("Interview prep failed: " + errText(e)); }
   S.busy.prep = false; render();
 }
@@ -2201,7 +2202,7 @@ function renderLoxo() {
   const c = cand(), j = job(), k = call();
   const key = JSON.stringify([S.candId, S.jobId, c && c.loxoPersonId, j && j.loxoJobId, !!(k.transcript || "").trim(), k.loxo || null]);
   if (key === loxoKey) return; loxoKey = key;
-  try { LOXO.render(el, { cand: c, job: j, call: k, saveCand, saveJob, saveCall: patchCall }); } catch (e) { el.innerHTML = '<p class="lx-err">Loxo panel error.</p>'; }
+  try { LOXO.render(el, { cand: c, job: j, call: k, saveCand, saveJob, saveCall: (at => d => patchCall(d, at))(here()) }); } catch (e) { el.innerHTML = '<p class="lx-err">Loxo panel error.</p>'; }
 }
 function render() {
   renderSelects(); renderSources(); renderBrief(); renderDoc(); renderTx(); renderLoxo();
@@ -2212,8 +2213,10 @@ function render() {
 }
 
 /* ---------- events ---------- */
-$("candSel").onchange = e => { S.candId = e.target.value; txDirty = false; render(); };
-$("jobSel").onchange = e => { S.jobId = e.target.value; txDirty = false; render(); };
+let txPending = null;
+async function flushTx() { clearTimeout(txT); const p = txPending; txPending = null; txDirty = false; if (p) await patchCall({ transcript: p.text }, p.at); }
+$("candSel").onchange = async e => { await flushTx(); S.candId = e.target.value; render(); };
+$("jobSel").onchange = async e => { await flushTx(); S.jobId = e.target.value; render(); };
 $("addCand").onclick = () => intakeSheet("cand");
 $("addJob").onclick = () => intakeSheet("job");
 $("addSrc").onclick = () => job() && intakeSheet("src");
@@ -2258,7 +2261,7 @@ docArea.addEventListener("click", async e => {
   if (b.id === "wuCopy") { await saveWU(); copyRich(call().writeupHtml || ""); }
   if (b.id === "wuCopySub") { try { await navigator.clipboard.writeText(call().writeupSubject || ""); toast("Subject copied."); } catch (er) { toast("Copy was blocked."); } }
 });
-$("tx").addEventListener("input", () => { txDirty = true; $("txState").textContent = "Saving..."; clearTimeout(txT); txT = setTimeout(async () => { await patchCall({ transcript: $("tx").value }); txDirty = false; $("txState").textContent = "Saved"; render(); }, 1200); });
+$("tx").addEventListener("input", () => { txDirty = true; txPending = { text: $("tx").value, at: here() }; $("txState").textContent = "Saving..."; clearTimeout(txT); txT = setTimeout(async () => { await flushTx(); $("txState").textContent = "Saved"; render(); }, 1200); });
 const takeTx = async f => { $("txState").textContent = "Reading file..."; try { const t = await fileText(f); $("tx").value = t; await patchCall({ transcript: t }); $("txState").textContent = "Saved"; render(); } catch (e) { $("txState").textContent = errText(e); } };
 $("txFile").addEventListener("change", e => { const f = e.target.files[0]; if (f && callKey()) takeTx(f); e.target.value = ""; });
 $("tx").addEventListener("dragover", e => e.preventDefault());
