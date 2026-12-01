@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTTG Call Desk</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet, expensive desk tool; nothing shouts, everything is one click away
+   IDEA: a black leather desk pad with a white resume sheet laid on it and brass rules
+   PICTURE: the branded resume page, large, on the left; the call notes pinned on the right
+   COLOUR and TYPE: near-black and warm white, one thin brass accent; Arial throughout
+   LAYOUT: pickers on top, paper left, brief + Loxo + transcript right, round actions along the bottom */
+:root{color-scheme:light dark;
+--bg:light-dark(#efede8,#0e0f11);--panel:light-dark(#fbfaf7,#17181b);--raise:light-dark(#ffffff,#1d1f23);
+--ink:light-dark(#151515,#f1ede4);--mute:light-dark(#6a675f,#9d988c);--line:light-dark(#dcd7cc,#2b2d32);
+--soft:light-dark(#f2efe8,#202226);--brass:light-dark(#8f7134,#c4a467);--good:light-dark(#2d6a3e,#8fd3a5);--mid:light-dark(#8a5d06,#e8c06a);--bad:light-dark(#a3302a,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1320px;margin:0 auto;padding:18px max(2vw,14px) 28px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--brass)}
+.brand b{font-size:15px;letter-spacing:.2px}.brand span{color:var(--mute);font-size:13px}.brand .sp{flex:1}
+.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.pick{display:flex;gap:8px;align-items:center}
+.pick select{flex:1;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--raise);padding:0 14px;font-size:16px;font-weight:bold;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.btn{height:40px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:var(--raise);white-space:nowrap}
+.btn:hover{border-color:var(--brass)}
+.btn.dark{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn:disabled,.circle:disabled,.arrow:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.contact{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.contact input{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--raise);padding:0 11px;font-size:15px;width:min(260px,100%)}
+.contact label,.lbl{font-size:12px;color:var(--mute);display:block;margin-bottom:3px}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:18px;margin-top:18px}
+.docbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:680px;position:sticky;top:12px;align-self:start;height:calc(100vh - 24px);max-height:1100px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.tabs{display:flex;gap:6px;padding:10px 14px 0;border-bottom:1px solid var(--line);align-items:center}
+.tab{border:0;background:none;padding:9px 12px;border-bottom:2px solid transparent;color:var(--mute);font-weight:bold}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--brass)}
+.tabs .sp{flex:1}.tabs .hint{font-size:12px;color:var(--mute)}
+.docscroll{flex:1;overflow:auto;padding:22px;background:var(--soft);border-radius:0 0 18px 18px}
+.paper{background:#fff;color:#000;max-width:794px;margin:0 auto;padding:96px;box-shadow:0 18px 40px -24px rgba(0,0,0,.45);font:11pt/1.32 Arial,Helvetica,sans-serif;min-height:1123px;position:relative}
+.paper .logo{position:absolute;top:35px;left:50%;transform:translateX(-50%);width:200px}
+.paper .nm{font-size:15pt;font-weight:bold}
+.paper .hl{font-size:12pt;font-weight:bold}
+.paper .h2{font-size:12pt;font-weight:bold}
+.paper .gap{height:1.32em}
+.paper p{margin:0}
+.paper .row{display:flex;justify-content:space-between;gap:12px}.paper .row span:last-child{white-space:nowrap;text-align:right}
+.paper ul{margin:0;padding:0;list-style:none}.paper li{padding-left:48px;position:relative;break-inside:avoid}.paper li:before{content:"\2022";position:absolute;left:24px}
+.paper ul.cols{columns:2;column-gap:48px}
+.paper .i{font-style:italic}.paper .b{font-weight:bold}
+.paper [contenteditable]{outline:none;border-radius:3px}
+.paper [contenteditable]:hover{background:#f6f1e4}.paper [contenteditable]:focus{background:#fbf6ea;box-shadow:0 0 0 1px #c4a467}
+.empty{color:var(--mute);text-align:center;padding:70px 20px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px -22px rgba(0,0,0,.35)}
+.card h3{margin:0 0 10px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:bold}
+.addsrc{width:100%;height:54px;border:1px dashed var(--brass);border-radius:14px;background:none;font-size:14px;color:var(--mute)}
+.addsrc:hover{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 11px;font-size:13px}
+.chip button{border:0;background:none;width:24px;height:24px;border-radius:50%;color:var(--mute)}
+.brief{max-height:620px;overflow:auto}
+.brief h4{margin:14px 0 5px;font-size:13px;color:var(--brass);font-weight:bold}
+.brief h4:first-child{margin-top:0}
+.brief p,.brief li{font-size:14px;margin:0 0 5px}
+.brief ul,.brief ol{margin:0;padding-left:18px}
+.pitch{border-left:2px solid var(--brass);padding:4px 0 4px 12px;font-size:15px;line-height:1.55}
+.pitch p{margin:0 0 4px;font-size:15px}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.map{width:100%;border-collapse:collapse;font-size:13px}
+.map td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.v{font-weight:bold;white-space:nowrap;text-transform:capitalize}.v.strong,.v.yes{color:var(--good)}.v.partial,.v.partly{color:var(--mid)}.v.no{color:var(--bad)}
+details summary{cursor:pointer;font-weight:bold;font-size:14px;padding:8px 0}
+.srcs{font-size:12px;color:var(--mute)}.srcs a{color:var(--mute)}
+textarea.tx{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;background:var(--raise);padding:9px 11px;font-size:14px;resize:vertical}
+.bar{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.circle{height:54px;min-width:54px;padding:0 20px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--panel);font-weight:bold;box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
+.circle:hover{background:var(--brass);border-color:var(--brass)}
+.circle.ghost{background:var(--raise);color:var(--ink);border-color:var(--line)}
+.bar .sp{flex:1}
+.arrow{height:54px;padding:0 24px 0 20px;border:1px solid var(--brass);border-radius:14px 28px 28px 14px;background:var(--raise);font-weight:bold}
+.fit{border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin:0 auto 14px;background:var(--raise);max-width:780px}
+.fit .big{font-size:15px}
+.wubar{display:flex;gap:8px;justify-content:flex-end;max-width:780px;margin:0 auto 8px;flex-wrap:wrap;align-items:center}
+.wubar .subj{flex:1;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wu{background:#fff;color:#000;max-width:780px;margin:0 auto;padding:30px 36px;box-shadow:0 18px 40px -24px rgba(0,0,0,.45);font:11pt/1.45 Arial,Helvetica,sans-serif;outline:none;min-height:300px}
+.wu p{margin:0 0 10px}.wu ul{margin:0 0 10px;padding-left:22px}.wu li{margin-bottom:4px}
+.wu:focus{box-shadow:0 0 0 1px #c4a467,0 18px 40px -24px rgba(0,0,0,.45)}
+.callonly{max-width:780px;margin:10px auto 0;border:1px dashed var(--mid);border-radius:12px;padding:10px 14px;font-size:13px}
+.callonly b{color:var(--mid)}
+.busy{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.busy:before{content:"";width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--brass);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy:before{animation:none}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;z-index:20;overflow:auto;backdrop-filter:blur(3px)}
+.modal.on{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(640px,100%)}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.drop{border:1px dashed var(--brass);border-radius:14px;padding:18px;text-align:center;color:var(--mute);margin-bottom:10px}
+.drop.over{background:var(--soft);color:var(--ink)}
+.drop label{text-decoration:underline;cursor:pointer;color:var(--ink)}
+.sheet textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--raise);font-size:15px}
+.sheet input[type=text],.sheet input[type=email]{width:100%;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 11px;background:var(--raise);font-size:16px}
+.sheet .row2{display:flex;gap:8px;margin:8px 0}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;align-items:center;flex-wrap:wrap}
+.dres{max-height:180px;overflow:auto;margin-bottom:8px}
+.dres button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:11px 18px;border-radius:14px;font-size:14px;z-index:30;display:none;max-width:92vw;box-shadow:0 12px 30px -12px rgba(0,0,0,.5)}
+.toast a{color:inherit}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:9px 13px;margin-bottom:12px;font-size:14px;display:none}
+/* Loxo panel (module) */
+.lx{font-size:14px}.lx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.lx-lbl{font-size:12px;color:var(--mute);min-width:7.5em}
+.lx-in{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--raise);padding:0 10px;font-size:14px;flex:1;min-width:120px}
+textarea.lx-in{height:auto;min-height:90px;padding:8px 10px;width:100%}
+select.lx-in{padding:0 8px}
+.lx-btn{height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--raise);font-size:13px}
+.lx-btn:hover{border-color:var(--brass)}.lx-btn:disabled{opacity:.35;cursor:default}
+.lx-btn.dark{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.lx-tog{height:32px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--raise);font-size:13px}
+.lx-tog.on{background:var(--brass);border-color:var(--brass);color:#fff}
+.lx-chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.lx-res{border:1px solid var(--line);border-radius:10px;padding:8px 10px;white-space:pre-wrap;margin-top:8px;background:var(--soft)}
+.lx-err{color:var(--bad);font-size:13px;margin-top:6px}.lx-muted{color:var(--mute);font-size:12px}
+/* Interview prep pack: TTTG Materials Design Standards. Five colours only, Source Serif 4 + Work Sans, logo top-left once per page. */
+.prepwrap{max-width:794px;margin:0 auto}
+.prepform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:0 auto 12px;max-width:794px;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.prepform label{font-size:12px;color:var(--mute);display:block;margin-bottom:2px}
+.prepform input{width:100%;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:14px}
+.prepform .full{grid-column:1/-1}
+.prepbar{display:flex;gap:8px;justify-content:flex-end;align-items:center;max-width:794px;margin:0 auto 10px;flex-wrap:wrap}
+.prepbar .sp{flex:1;font-size:13px;color:var(--mute)}
+.pp{background:#F5F0E6;color:#32323A;font-family:"Work Sans",Arial,sans-serif;font-size:10.5pt;line-height:1.5}
+.pp-page{width:794px;min-height:1123px;padding:56px 64px 48px;position:relative;box-sizing:border-box;background:#F5F0E6;margin:0 auto 18px;box-shadow:0 18px 40px -24px rgba(0,0,0,.45);page-break-after:always;break-after:page}
+.pp-page:last-child{page-break-after:auto;break-after:auto}
+.pp-logo{display:block;width:150px;height:auto;margin:0 0 34px}
+.pp-lbl{font-size:8.5pt;letter-spacing:.06em;text-transform:uppercase;color:#B07A1A;margin:0 0 6px;font-weight:500}
+.pp h1{font-family:"Source Serif 4",Georgia,serif;font-weight:400;font-size:30pt;line-height:1.1;margin:0 0 10px;color:#32323A}
+.pp h2{font-family:"Source Serif 4",Georgia,serif;font-weight:400;font-size:17pt;line-height:1.2;margin:0 0 10px;color:#32323A}
+.pp .sub{color:#6B6663;font-size:12pt;margin:0 0 18px}
+.pp .lead{font-size:11.5pt;max-width:560px;margin:0 0 22px}
+.pp hr{border:0;border-top:1px solid #8A857C;opacity:.45;margin:22px 0}
+.pp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;border-top:1px solid rgba(138,133,124,.45);border-bottom:1px solid rgba(138,133,124,.45);margin:0 0 24px}
+.pp-facts div{padding:14px 12px 12px 0}
+.pp-facts b{display:block;font-family:"Source Serif 4",Georgia,serif;font-weight:400;font-size:22pt;line-height:1.1}
+.pp-facts span{font-size:9pt;color:#6B6663}
+.pp-flow{display:flex;align-items:flex-start;margin:6px 0 26px}
+.pp-step{flex:1;text-align:center;position:relative;padding:0 6px}
+.pp-step i{display:block;width:26px;height:26px;border-radius:50%;border:1.5px solid #32323A;margin:0 auto 8px;font-style:normal;font-size:9pt;line-height:24px;background:#F5F0E6;position:relative;z-index:1}
+.pp-step:not(:last-child)::after{content:"";position:absolute;top:13px;left:50%;width:100%;border-top:1px solid #8A857C}
+.pp-step span{font-size:9pt;color:#32323A;display:block}
+.pp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+.pp ul{margin:0 0 16px;padding-left:16px}.pp li{margin:0 0 5px}
+.pp dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 14px;margin:0 0 18px;font-size:10pt}
+.pp dt{color:#6B6663}.pp dd{margin:0}
+.pp-q{padding:10px 0;border-top:1px solid rgba(138,133,124,.45);break-inside:avoid}
+.pp-q p{margin:0}.pp-q .q{font-family:"Source Serif 4",Georgia,serif;font-size:12.5pt;margin-bottom:4px}
+.pp-q .tip{color:#6B6663;font-size:10pt}
+.pp-story{padding:10px 0;border-top:1px solid rgba(138,133,124,.45)}
+.pp-story b{font-weight:600;display:block}
+.pp-foot{position:absolute;left:64px;right:64px;bottom:26px;display:flex;justify-content:space-between;font-size:8pt;color:#8A857C}
+.pp-src{font-size:8.5pt;color:#8A857C;word-break:break-all}
+.pp-src a{color:#B07A1A}
+.pp-scale{transform-origin:top center}
+@media(max-width:900px){.prepform{grid-template-columns:1fr}.pp-scale{zoom:.5}}
+
+@media(max-width:900px){.docbox{position:static;height:auto}.top,.main{grid-template-columns:minmax(0,1fr)}.paper{padding:80px 18px 24px;min-height:0}.wu{padding:20px}.brief{max-height:none}}
+@media(max-width:600px){.paper ul.cols{columns:1}.paper .row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>TTTG Call Desk</b><span>Top Tier Talent Group</span><span class="sp"></span><button class="btn sm" id="installBtn" hidden>Install as Mac app</button></div>
+  <div class="banner" id="banner"></div>
+
+  <div class="top">
+    <div>
+      <div class="pick">
+        <select id="candSel" aria-label="Candidate"></select>
+        <button class="btn dark" id="fromLoxo">From Loxo</button>
+        <button class="btn" id="addCand">+ Candidate</button>
+        <button class="btn sm" id="delCand" title="Remove this candidate">Remove</button>
+      </div>
+      <div class="contact">
+        <div><label for="phone">Number</label><input id="phone" type="text" placeholder="Phone"></div>
+        <div><label for="email">Email</label><input id="email" type="email" placeholder="Email"></div>
+      </div>
+    </div>
+    <div>
+      <div class="pick">
+        <select id="jobSel" aria-label="Job"></select>
+        <button class="btn" id="addJob">+ Job</button>
+        <button class="btn sm" id="delJob" title="Remove this job">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <section class="docbox">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabResume" aria-selected="true">Resume</button>
+        <button class="tab" role="tab" id="tabWrite" aria-selected="false">Write-up</button>
+        <button class="tab" role="tab" id="tabPrep" aria-selected="false">Interview prep</button>
+        <span class="sp"></span>
+        <span id="docBusy"></span>
+        <span class="hint" id="docHint">Click any text to edit</span>
+      </div>
+      <div class="docscroll" id="docArea"></div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <button class="addsrc" id="addSrc">+ Sources: intake form, cheat sheet, company and job info</button>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="card">
+        <h3><span>Role brief</span><span id="briefActs"></span></h3>
+        <div class="brief" id="brief"></div>
+      </div>
+      <div class="card">
+        <h3><span>Call transcript</span><span><label class="btn sm" style="display:inline-flex;align-items:center" for="txFile">Upload</label><input type="file" id="txFile" hidden accept=".txt,.md,.vtt,.srt,.docx,.pdf"></span></h3>
+        <textarea class="tx" id="tx" placeholder="Upload or paste the call transcript or your notes"></textarea>
+        <div class="lbl" id="txState"></div>
+      </div>
+      <div class="card">
+        <h3><span>Loxo</span><span class="lx-muted">Nothing goes to Loxo until you press Send</span></h3>
+        <div id="loxo"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="bar">
+    <button class="circle" id="bWrite">Write-up</button>
+    <button class="circle" id="bPdf">Download PDF</button>
+    <button class="circle" id="bEmail">After-call email</button>
+    <button class="circle" id="bPrep">Interview prep</button>
+    <button class="circle ghost" id="bSave">Save .md to Drive</button>
+    <button class="circle ghost" id="bUndo" disabled>Undo</button>
+    <span class="sp"></span>
+    <button class="arrow" id="bFlip">Write-up view &rarr;</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>/* TTTG Call Desk - desktop module. Plain browser JS, no imports. */
+(function () {
+  "use strict";
+  var desktop = null;
+  var initPromise = null;
+  var DL_DIR = "/Users/TTTG/Downloads/";
+  var MAX_PAGE_BYTES = 2 * 1024 * 1024;
+  var SKIP_HOSTS = ["linkedin.com", "facebook.com", "indeed.com", "glassdoor", "x.com", "twitter.com"];
+
+  function fail(msg) { return { message: msg }; }
+
+  function inApp() {
+    return !!(desktop && desktop.fs && desktop.childProcess &&
+      typeof desktop.childProcess.spawn === "function");
+  }
+
+  function needApp() {
+    if (!inApp()) throw fail("This only works in the installed Call Desk app on your Mac.");
+  }
+
+  // Runs /usr/bin/curl with an args array (no shell). Collects stdout up to maxBytes, then stops.
+  function runCurl(args, maxBytes) {
+    return new Promise(function (resolve, reject) {
+      var out = "";
+      var done = false;
+      var proc;
+      function finish(err, val) {
+        if (done) return;
+        done = true;
+        clearTimeout(guard);
+        if (err) reject(err); else resolve(val);
+      }
+      var guard = setTimeout(function () {
+        try { proc && proc.kill("SIGKILL").catch(function () {}); } catch (e) {}
+        if (out) finish(null, out); else finish(fail("The page took too long to load."));
+      }, 25000);
+      try {
+        proc = desktop.childProcess.spawn("/usr/bin/curl", args);
+      } catch (e) {
+        finish(fail("Could not run the web lookup on your Mac."));
+        return;
+      }
+      proc.on("error", function (e) {
+        var m = String((e && e.message) || "");
+        if (m.indexOf("EPERM") === 0) finish(fail("The app needs full access to look things up. Allow it in the app's Permissions."));
+        else finish(fail("Could not run the web lookup on your Mac."));
+      });
+      proc.stdout.on("data", function (chunk) {
+        if (done) return;
+        out += chunk;
+        if (out.length >= maxBytes) {
+          out = out.slice(0, maxBytes);
+          try { proc.kill("SIGTERM").catch(function () {}); } catch (e) {}
+          finish(null, out);
+        }
+      });
+      proc.stderr.on("data", function () {});
+      proc.on("close", function (code) {
+        if (code === 0 || out) finish(null, out);
+        else finish(fail("The web lookup failed. Check your internet connection."));
+      });
+    });
+  }
+
+  function decodeDdg(href) {
+    if (!href) return "";
+    var h = href;
+    if (h.indexOf("//") === 0) h = "https:" + h;
+    try {
+      var u = new URL(h, "https://duckduckgo.com");
+      var real = u.searchParams.get("uddg");
+      return real ? real : u.href;
+    } catch (e) { return ""; }
+  }
+
+  async function webSearch(query) {
+    needApp();
+    var q = String(query || "").trim();
+    if (!q) throw fail("Type something to search for.");
+    var url = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(q);
+    var html = await runCurl(["-sL", "-A", "Mozilla/5.0", "--max-time", "20", url], MAX_PAGE_BYTES);
+    if (!html) throw fail("The search came back empty. Try again in a minute.");
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var links = doc.querySelectorAll("a.result__a");
+    var results = [];
+    for (var i = 0; i < links.length && results.length < 8; i++) {
+      var a = links[i];
+      var real = decodeDdg(a.getAttribute("href"));
+      if (real.indexOf("https://") !== 0) continue;
+      var box = a.closest(".result") || a.parentElement;
+      var snip = box ? box.querySelector(".result__snippet") : null;
+      results.push({
+        title: (a.textContent || "").replace(/\s+/g, " ").trim(),
+        url: real,
+        snippet: snip ? (snip.textContent || "").replace(/\s+/g, " ").trim() : ""
+      });
+    }
+    return results;
+  }
+
+  async function fetchText(url) {
+    needApp();
+    var u = String(url || "");
+    if (u.indexOf("https://") !== 0) throw fail("Only secure (https) pages can be read.");
+    var html = await runCurl(["-sL", "-A", "Mozilla/5.0", "--max-time", "20",
+      "--max-filesize", String(MAX_PAGE_BYTES), "--proto", "=https", "--proto-redir", "=https", u], MAX_PAGE_BYTES);
+    if (!html) throw fail("Could not read that page.");
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var junk = doc.querySelectorAll("script,style,noscript,nav,header,footer,svg,iframe,form,template,aside");
+    for (var i = 0; i < junk.length; i++) junk[i].remove();
+    var body = doc.body || doc.documentElement;
+    var text = body ? (body.textContent || "") : "";
+    return text.replace(/\s+/g, " ").trim().slice(0, 15000);
+  }
+
+  function isSkipped(url) {
+    var host = "";
+    try { host = new URL(url).hostname.toLowerCase(); } catch (e) { return true; }
+    for (var i = 0; i < SKIP_HOSTS.length; i++) {
+      var s = SKIP_HOSTS[i];
+      if (s.indexOf(".") < 0) { if (host.indexOf(s) >= 0) return true; }
+      else if (host === s || host.slice(-(s.length + 1)) === "." + s) return true;
+    }
+    return false;
+  }
+
+  async function research(company, location) {
+    needApp();
+    var c = String(company || "").trim();
+    if (!c) throw fail("Add a company name first.");
+    var l = String(location || "").trim();
+    var lists = [];
+    var queries = [(c + " " + l).trim(), c + " customers products manufacturing"];
+    for (var q = 0; q < queries.length; q++) {
+      try { lists.push(await webSearch(queries[q])); } catch (e) { lists.push([]); }
+    }
+    var picked = [];
+    var seen = {};
+    lists.forEach(function (list) {
+      list.forEach(function (r) {
+        var key = r.url.split("#")[0];
+        if (picked.length < 6 && !seen[key] && !isSkipped(key)) { seen[key] = 1; picked.push(key); }
+      });
+    });
+    if (!picked.length) throw fail("No useful web pages turned up for that company.");
+    var text = "";
+    var urls = [];
+    for (var i = 0; i < picked.length && urls.length < 3; i++) {
+      try {
+        var t = await fetchText(picked[i]);
+        if (!t) continue;
+        urls.push(picked[i]);
+        text += "SOURCE: " + picked[i] + "\n" + t + "\n\n";
+      } catch (e) { /* skip pages that fail */ }
+    }
+    if (!urls.length) throw fail("Found pages but could not read any of them.");
+    return { text: text.slice(0, 40000), urls: urls };
+  }
+
+  function cleanName(name) {
+    var n = String(name || "").replace(/[\/\\:\u0000-\u001f]/g, " ").replace(/ {2,}/g, " ").replace(/^\.+/, "").trim();
+    if (!n) n = "Call Desk";
+    if (!/\.pdf$/i.test(n)) n += ".pdf";
+    return n.slice(0, 200);
+  }
+
+  async function savePdf(blob, filename) {
+    needApp();
+    if (!blob || typeof blob.arrayBuffer !== "function") throw fail("There is no PDF to save.");
+    var name = cleanName(filename);
+    var dot = name.lastIndexOf(".");
+    var stem = name.slice(0, dot), ext = name.slice(dot);
+    try {
+      var path = DL_DIR + name;
+      var n = 2;
+      while (await desktop.fs.exists(path)) { path = DL_DIR + stem + " (" + n + ")" + ext; n++; }
+      var bytes = new Uint8Array(await blob.arrayBuffer());
+      await desktop.fs.writeFile(path, bytes);
+      return path;
+    } catch (e) {
+      var m = String((e && e.message) || "");
+      if (m.indexOf("EPERM") === 0) throw fail("The app needs full access to save files. Allow it in the app's Permissions.");
+      if (m.indexOf("ENOENT") === 0) throw fail("Could not find your Downloads folder.");
+      throw fail("Could not save the PDF to Downloads.");
+    }
+  }
+
+  window.CDDesk = {
+    init: function () {
+      if (!initPromise) {
+        initPromise = (async function () {
+          try {
+            desktop = (window.claude && typeof window.claude.use === "function")
+              ? (await window.claude.use("desktop")) : null;
+          } catch (e) { desktop = null; }
+        })();
+      }
+      return initPromise;
+    },
+    inApp: inApp,
+    installState: async function () {
+      if (inApp()) return "installed";
+      try {
+        var s = desktop && desktop.install ? await desktop.install.state() : "unavailable";
+        return (s === "available" || s === "installed") ? s : "unavailable";
+      } catch (e) { return "unavailable"; }
+    },
+    install: async function () {
+      try {
+        if (!desktop || !desktop.install) return false;
+        return (await desktop.install.request()) === "installed";
+      } catch (e) { return false; }
+    },
+    webSearch: webSearch,
+    fetchText: fetchText,
+    research: research,
+    savePdf: savePdf,
+    manifestTag: '<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</scr' + 'ipt>'
+  };
+})();
+</script>
+<script>/* TTTG Call Desk: Loxo panel module.
+   Drafts Loxo updates after a call, shows them for review, and only writes on an explicit "Send to Loxo" click.
+   Loxo tools used:
+     READ : people_index, jobs_index, candidates_job_index, workflow_stages_index
+     WRITE: people_update, person_events_create  (only inside send())
+*/
+(function () {
+  "use strict";
+
+  var SERVER = "Loxo";
+  var JA_USER_ID = 1833067;
+  var STATUSES = [
+    [274083, "Candidate Ownership (CV + Notes)"],
+    [321688, "CV on File"],
+    [280954, "Client Contact Ownership"],
+    [262204, "Do Not Contact"],
+    [281440, "Reset Candidate Status"],
+    [321750, "Rec2Rec"]
+  ];
+  var DEFAULT_STATUS = 274083;
+  var COUNTRY = { "Canada": "5971508", "United States": "5971590" };
+  var GENDER = { "Man": 4, "Woman": 5 };
+  var ACTS = [
+    { key: "call", id: 1937212, name: "Phone Call" },
+    { key: "screen", id: 1937221, name: "Candidate Intake - Recruiter Screening/Interview" },
+    { key: "sub", id: 1946548, name: "Internal Submission" }
+  ];
+  var NOTE_ACT = { key: "note", id: 1937202, name: "*Note" };
+
+  var P_DRAFT = [
+    "You read a recruiter's call transcript with a candidate and pull out facts for the ATS (Loxo).",
+    "Return ONLY a JSON object with exactly these keys:",
+    '{"current_pay_number": number|null, "current_pay_text": string, "target_pay_number": number|null, "target_pay_text": string, "desired_salary_text": string, "country": "Canada"|"United States"|"", "gender_hint": ""|"Man"|"Woman", "note": string}',
+    "Rules:",
+    "- current_pay_* is what the candidate earns now. target_pay_* is what they want.",
+    "- Numbers are the plain amount as stated, annual or hourly. Do not convert hourly to annual or the other way. 95K means 95000. Use null if not said.",
+    "- *_text is a short human version, for example \"$42/hr\" or \"$95K base + 10% bonus\". Empty string if not said.",
+    "- desired_salary_text: the target pay in words, with bonus or extras if said, for example \"$95K base + 10% bonus\". Empty if not said.",
+    "- country: where the candidate lives, only if clear from the call. Else empty.",
+    "- gender_hint: leave empty unless the call clearly uses he/him or she/her for the candidate. Never guess from a name.",
+    "- note: a short plain-English activity note for Loxo, written in the recruiter's voice (first person, like \"Spoke with...\"). Cover: what the call covered, current and target pay on one line, availability or notice period, reason for leaving, next step. Use short lines. Only facts from the transcript. Leave out any item that was not said. Never use em dashes or en dashes.",
+    "- Do not invent anything."
+  ].join("\n");
+
+  var C = null;          // ctx {mcp, esc, toast, ask}
+  var lastEl = null, lastSt = null;
+  var T = null;          // transient UI state for the current cand + job
+  var stageMap = null;   // workflow stage id -> name
+  var saveTimer = null;
+
+  function E(s) { return C && C.esc ? C.esc(s == null ? "" : String(s)) : String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(m) { try { if (C && C.toast) C.toast(m); } catch (e) { } }
+  function nodash(s) { return String(s == null ? "" : s).replace(/\s*[\u2014\u2013]\s*/g, ", "); }
+  function txt(v) { return v == null ? "" : String(v).trim(); }
+
+  function errMsg(e) {
+    var c = e && e.code;
+    if (c === "needs_reauth") return "Reconnect Loxo in claude.ai Settings, Connectors.";
+    if (c === "server_not_connected") return "Add Loxo in claude.ai Settings, Connectors.";
+    if (c === "not_in_manifest" || c === "approval_required") return "Allow Loxo for this page and try again.";
+    if (c === "tool_error") return String((e && e.message) || "Loxo said no.").slice(0, 200);
+    return String((e && e.message) || "Something went wrong.").slice(0, 200);
+  }
+
+  async function call(name, input) {
+    if (!C || !C.mcp) throw { message: "Connectors are not here. Open this page in Claude." };
+    var r = await C.mcp.callTool(SERVER, name, input);
+    var p = r && r.payload;
+    if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { } }
+    return p;
+  }
+
+  function keyOf(st) {
+    var c = st.cand || {}, j = st.job || {};
+    return [c.email || c.name || "", (j.title || "") + "/" + (j.company || "")].join("|");
+  }
+
+  function freshT(st) {
+    return {
+      key: keyOf(st), candQ: null, candRes: null, candBusy: false, candErr: "", candOpen: false,
+      jobQ: null, jobRes: null, jobBusy: false, jobErr: "", jobOpen: false,
+      drafting: false, draftErr: "", sending: false, sendErr: "", confirm: false, form: null
+    };
+  }
+
+  function blankForm() {
+    return {
+      compensation: "", salary: "", custom_text_17: "", compensation_notes: "",
+      person_global_status_id: DEFAULT_STATUS, gender: "", country: "",
+      acts: { call: true, screen: true, sub: true }, add_note: true, note: "", ai: null
+    };
+  }
+
+  function getForm(st) {
+    if (T.form) return T.form;
+    var d = st.call && st.call.loxo && st.call.loxo.draft;
+    var f = blankForm();
+    if (d && typeof d === "object") {
+      Object.keys(f).forEach(function (k) { if (d[k] !== undefined) f[k] = d[k]; });
+      f.acts = Object.assign({ call: true, screen: true, sub: true }, d.acts || {});
+    }
+    T.form = f;
+    return f;
+  }
+
+  function persistSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistNow, 800);
+  }
+  function persistNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (!lastSt || !T || !T.form || !lastSt.saveCall) return;
+    var lx = Object.assign({}, (lastSt.call && lastSt.call.loxo) || {}, { draft: T.form });
+    try { lastSt.saveCall({ loxo: lx }); } catch (e) { }
+  }
+
+  function paint() { if (lastEl && lastSt) render(lastEl, lastSt); }
+
+  /* ---------- Lucene helpers ---------- */
+  function quote(s) { return '"' + String(s).replace(/["\\]/g, " ").trim() + '"'; }
+  function terms(s) { return String(s).replace(/[+\-!(){}\[\]^"~*?:\\\/&|]/g, " ").replace(/\s+/g, " ").trim(); }
+
+  /* ---------- search ---------- */
+  async function findCand() {
+    var st = lastSt, c = st.cand || {}, j = st.job || {};
+    var q = txt(T.candQ != null ? T.candQ : (c.email || c.name));
+    if (!q) { T.candErr = "Type a name or email."; paint(); return; }
+    T.candBusy = true; T.candErr = ""; T.candRes = null; paint();
+    var isEmail = /@/.test(q);
+    var seen = {}, out = [];
+    function add(p) {
+      if (!p || p.id == null || seen[p.id]) return;
+      seen[p.id] = 1;
+      out.push({ id: p.id, name: p.name || "", title: p.current_title || "", company: p.current_company || "", inJob: !!p._inJob });
+    }
+    try {
+      var r = await call("people_index", { query: isEmail ? "emails:" + quote(q) : terms(q), per_page: 5 });
+      // Pipeline search on the linked job finds people the global search misses.
+      if (j.loxoJobId) {
+        try {
+          var r2 = await call("candidates_job_index", { job_id: Number(j.loxoJobId), query: isEmail ? "emails:" + quote(q) : terms(q), per_page: 5 });
+          ((r2 && r2.candidates) || []).forEach(function (x) { if (x.person) { x.person._inJob = true; add(x.person); } });
+        } catch (e) { /* optional */ }
+      }
+      ((r && r.people) || []).forEach(add);
+      T.candRes = out.slice(0, 5);
+      if (!out.length) T.candErr = "No match. Try a different spelling, or the email.";
+    } catch (e) { T.candErr = errMsg(e); }
+    T.candBusy = false; paint();
+  }
+
+  async function findJob() {
+    var j = lastSt.job || {};
+    var q = txt(T.jobQ != null ? T.jobQ : j.title);
+    if (!q) { T.jobErr = "Type a job title."; paint(); return; }
+    T.jobBusy = true; T.jobErr = ""; T.jobRes = null; paint();
+    try {
+      var r = await call("jobs_index", { query: terms(q), per_page: 5 });
+      T.jobRes = ((r && r.results) || []).slice(0, 5).map(function (x) {
+        return { id: x.id, title: x.title || "", company: (x.company && x.company.name) || "", status: (x.status && x.status.name) || "", place: x.macro_address || "" };
+      });
+      if (!T.jobRes.length) T.jobErr = "No match. Try fewer words.";
+    } catch (e) { T.jobErr = errMsg(e); }
+    T.jobBusy = false; paint();
+  }
+
+  /* ---------- stage ---------- */
+  async function loadStages() {
+    if (stageMap) return stageMap;
+    var r = await call("workflow_stages_index", {});
+    var m = {};
+    ((r && r.result) || []).forEach(function (s) { m[s.id] = s.name; });
+    stageMap = m;
+    return m;
+  }
+  async function readStage(personId, jobId) {
+    var r = await call("candidates_job_index", { job_id: Number(jobId), person_id: Number(personId), per_page: 5 });
+    var list = (r && r.candidates) || [];
+    var hit = null;
+    for (var i = 0; i < list.length; i++) if (list[i].person && String(list[i].person.id) === String(personId)) { hit = list[i]; break; }
+    if (!hit) return "Not in this job";
+    var id = hit.workflow_stage_id;
+    if (id == null) return "No stage";
+    var m = await loadStages();
+    return m[id] || ("Stage " + id);
+  }
+
+  /* ---------- draft ---------- */
+  async function draftFromCall() {
+    var st = lastSt, tr = txt(st.call && st.call.transcript);
+    if (!tr) return;
+    T.drafting = true; T.draftErr = ""; paint();
+    try {
+      var data = "=== CANDIDATE ===\n" + ((st.cand && st.cand.name) || "") +
+        "\n\n=== JOB ===\n" + ((st.job && st.job.title) || "") + (st.job && st.job.company ? " | " + st.job.company : "") +
+        "\n\n=== CALL TRANSCRIPT ===\n" + tr.slice(0, 60000);
+      var a = await C.ask(P_DRAFT, data, { json: true });
+      a = a || {};
+      var f = blankForm();
+      var old = T.form || getForm(st);
+      f.person_global_status_id = old.person_global_status_id || DEFAULT_STATUS;
+      f.acts = Object.assign({}, old.acts);
+      f.add_note = old.add_note !== false;
+      f.compensation = numStr(a.current_pay_number);
+      f.salary = numStr(a.target_pay_number);
+      f.custom_text_17 = nodash(txt(a.desired_salary_text));
+      var cur = nodash(txt(a.current_pay_text)), tgt = nodash(txt(a.target_pay_text));
+      f.compensation_notes = cur && tgt ? cur + " | target " + tgt : (cur ? cur : (tgt ? "target " + tgt : ""));
+      f.country = COUNTRY[a.country] ? a.country : "";
+      f.gender = GENDER[a.gender_hint] ? a.gender_hint : "";
+      f.note = nodash(txt(a.note));
+      f.ai = a;
+      T.form = f;
+      persistNow();
+    } catch (e) { T.draftErr = errMsg(e); }
+    T.drafting = false; paint();
+  }
+  function numStr(v) {
+    if (v == null || v === "") return "";
+    var n = Number(String(v).replace(/[$,\s]/g, ""));
+    return isFinite(n) ? String(n) : "";
+  }
+  function toNum(v) {
+    var s = txt(v).replace(/[$,\s]/g, "");
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  function noteHtml(s) { return E(s).replace(/\r?\n/g, "<br>"); }
+
+  /* ---------- send (the ONLY place that writes) ---------- */
+  async function send() {
+    var st = lastSt, c = st.cand || {}, j = st.job || {};
+    if (!c.loxoPersonId || !j.loxoJobId || T.sending) return;
+    var sentBefore = !!(st.call && st.call.loxo && st.call.loxo.sentAt);
+    if (sentBefore && !T.confirm) { T.confirm = true; paint(); return; }
+    T.confirm = false;
+    clearTimeout(saveTimer); saveTimer = null;
+    var f = getForm(st);
+    var pid = Number(c.loxoPersonId), jid = Number(j.loxoJobId);
+    var who = c.loxoPersonName || c.name || "Candidate";
+    T.sending = true; T.sendErr = ""; paint();
+
+    var done = [], lines = [], before = null, after = null;
+    try {
+      // a. stage before (read only; any error here stops before writing)
+      try { before = await readStage(pid, jid); }
+      catch (e) { throw { pre: true, msg: errMsg(e) }; }
+
+      // b. profile update
+      var person = { owned_by_id: JA_USER_ID, person_global_status_id: Number(f.person_global_status_id) || DEFAULT_STATUS };
+      var comp = toNum(f.compensation), sal = toNum(f.salary);
+      if (comp != null) person.compensation = comp;
+      if (sal != null) person.salary = sal;
+      if (txt(f.custom_text_17)) person.custom_text_17 = nodash(txt(f.custom_text_17));
+      if (txt(f.compensation_notes)) person.compensation_notes = nodash(txt(f.compensation_notes));
+      if (COUNTRY[f.country]) person.custom_hierarchy_5 = [COUNTRY[f.country]];
+      try { await call("people_update", { id: pid, person: person }); done.push("Profile"); }
+      catch (e) { throw { step: "Profile", msg: errMsg(e) }; }
+
+      // c. gender, separate call so it can't block the main update
+      if (GENDER[f.gender]) {
+        try { await call("people_update", { id: pid, person: { gender_id: GENDER[f.gender] } }); done.push("Gender"); }
+        catch (e) { lines.push("Gender not saved, set it in Loxo"); }
+      }
+
+      // d. activities in order
+      var note = f.add_note !== false ? nodash(txt(f.note)) : "";
+      var plan = [];
+      ACTS.forEach(function (a) { if (f.acts && f.acts[a.key] !== false) plan.push({ id: a.id, name: a.name, notes: a.key === "screen" && note ? note : "" }); });
+      var screenOn = f.acts && f.acts.screen !== false;
+      if (note && !screenOn) plan.push({ id: NOTE_ACT.id, name: NOTE_ACT.name, notes: note });
+      for (var i = 0; i < plan.length; i++) {
+        var ev = { activity_type_id: plan[i].id, person_id: pid, job_id: jid };
+        if (plan[i].notes) ev.notes = noteHtml(plan[i].notes);
+        try { await call("person_events_create", { person_event: ev }); done.push(plan[i].name); }
+        catch (e) {
+          var left = plan.slice(i).map(function (p) { return p.name; });
+          throw { step: plan[i].name, left: left, msg: errMsg(e) };
+        }
+      }
+
+      // e. stage after
+      try { after = await readStage(pid, jid); } catch (e) { after = null; lines.push("Could not read the stage after: " + errMsg(e)); }
+      var res = "Done.";
+      if (after != null && before !== after) {
+        var logged = plan.map(function (p) { return p.name.toLowerCase().trim(); });
+        var by = logged.indexOf(String(after).toLowerCase().trim()) >= 0 ? "Claude" : "Stage automation";
+        res += "\n" + who + " | moved from " + before + " to " + after + " | " + by;
+      }
+      if (lines.length) res += "\n" + lines.join("\n");
+      finish(res, true);
+    } catch (x) {
+      if (x && x.pre) {
+        T.sendErr = x.msg + " Nothing was sent.";
+        T.sending = false; paint();
+        return;
+      }
+      var msg = "Stopped at " + (x && x.step ? x.step : "a step") + ": " + ((x && x.msg) || errMsg(x)) +
+        "\nDone: " + (done.length ? done.join(", ") : "nothing") +
+        (x && x.left && x.left.length ? "\nNot done: " + x.left.join(", ") : "") +
+        (lines.length ? "\n" + lines.join("\n") : "") +
+        "\nCheck Loxo before you send again.";
+      finish(msg, false);
+    }
+  }
+  function finish(text, ok) {
+    var st = lastSt;
+    var lx = Object.assign({}, (st.call && st.call.loxo) || {}, { draft: T.form, result: text, sentAt: Date.now() });
+    T.sending = false;
+    T.sendErr = ok ? "" : "x";
+    try { st.saveCall({ loxo: lx }); } catch (e) { }
+    toast(ok ? "Sent to Loxo." : "Loxo send stopped. See the result.");
+    // If the host doesn't re-render right away, show the result anyway.
+    if (st.call) st.call.loxo = lx;
+    paint();
+  }
+
+  /* ---------- render ---------- */
+  function render(el, st) {
+    lastEl = el; lastSt = st;
+    if (!T || T.key !== keyOf(st)) { if (saveTimer) persistNow(); T = freshT(st); }
+    var c = st.cand, j = st.job;
+    if (!c || !j) {
+      el.innerHTML = '<div class="lx"><p class="lx-muted">Pick a candidate and a job first.</p></div>';
+      el.onclick = el.oninput = el.onchange = el.onkeydown = null;
+      return;
+    }
+
+    // keep focus and caret across re-render
+    var act = document.activeElement, fk = null, s0 = null, s1 = null;
+    if (act && el.contains && el.contains(act) && act.getAttribute) {
+      fk = act.getAttribute("data-f");
+      try { s0 = act.selectionStart; s1 = act.selectionEnd; } catch (e) { }
+    }
+
+    var f = getForm(st);
+    var lx = (st.call && st.call.loxo) || {};
+    var hasTr = !!txt(st.call && st.call.transcript);
+    var h = '<div class="lx">';
+
+    // 1. links
+    h += '<div class="lx-row"><span class="lx-lbl">Loxo candidate</span> ';
+    if (c.loxoPersonId && !T.candOpen) {
+      h += '<b>' + E(c.loxoPersonName || c.name) + '</b> <a href="#" class="lx-muted" data-act="cand-change">Change</a>';
+    } else {
+      h += '<input class="lx-in" data-f="candQ" value="' + E(T.candQ != null ? T.candQ : (c.email || c.name || "")) + '" placeholder="Name or email"> ' +
+        '<button class="lx-btn" data-act="cand-find"' + (T.candBusy ? " disabled" : "") + '>' + (T.candBusy ? "Looking..." : "Find in Loxo") + '</button>' +
+        (c.loxoPersonId ? ' <a href="#" class="lx-muted" data-act="cand-cancel">Cancel</a>' : "");
+      if (T.candErr) h += '<div class="lx-err">' + E(T.candErr) + '</div>';
+      if (T.candRes && T.candRes.length) {
+        h += '<div class="lx-row">' + T.candRes.map(function (p, i) {
+          return '<button class="lx-btn" data-act="cand-pick" data-i="' + i + '">' + E(p.name) +
+            (p.title || p.company ? ' <span class="lx-muted">' + E([p.title, p.company].filter(Boolean).join(", ")) + '</span>' : "") +
+            (p.inJob ? ' <span class="lx-muted">(in this job)</span>' : "") + '</button>';
+        }).join(" ") + '</div>';
+      }
+    }
+    h += '</div>';
+
+    h += '<div class="lx-row"><span class="lx-lbl">Loxo job</span> ';
+    if (j.loxoJobId && !T.jobOpen) {
+      h += '<b>' + E(j.loxoJobName || j.title) + '</b> <a href="#" class="lx-muted" data-act="job-change">Change</a>';
+    } else {
+      h += '<input class="lx-in" data-f="jobQ" value="' + E(T.jobQ != null ? T.jobQ : (j.title || "")) + '" placeholder="Job title"> ' +
+        '<button class="lx-btn" data-act="job-find"' + (T.jobBusy ? " disabled" : "") + '>' + (T.jobBusy ? "Looking..." : "Find job") + '</button>' +
+        (j.loxoJobId ? ' <a href="#" class="lx-muted" data-act="job-cancel">Cancel</a>' : "");
+      if (T.jobErr) h += '<div class="lx-err">' + E(T.jobErr) + '</div>';
+      if (T.jobRes && T.jobRes.length) {
+        h += '<div class="lx-row">' + T.jobRes.map(function (x, i) {
+          var sub = [x.company, x.place, x.status].filter(Boolean).join(", ");
+          return '<button class="lx-btn" data-act="job-pick" data-i="' + i + '">' + E(x.title) + (sub ? ' <span class="lx-muted">' + E(sub) + '</span>' : "") + '</button>';
+        }).join(" ") + '</div>';
+      }
+    }
+    h += '</div>';
+
+    // 2. draft button
+    h += '<div class="lx-row"><button class="lx-btn" data-act="draft"' + (!hasTr || T.drafting ? " disabled" : "") + '>' +
+      (T.drafting ? "Drafting..." : (f.ai ? "Draft again from call" : "Draft from call")) + '</button>' +
+      (!hasTr ? ' <span class="lx-muted">Add the call transcript first.</span>' : "") + '</div>';
+    if (T.draftErr) h += '<div class="lx-err">' + E(T.draftErr) + '</div>';
+
+    // 3. form
+    h += '<div class="lx-row"><label class="lx-lbl">Salary (current)</label> <input class="lx-in" type="number" step="any" data-f="compensation" value="' + E(f.compensation) + '"></div>';
+    h += '<div class="lx-row"><label class="lx-lbl">Target Salary</label> <input class="lx-in" type="number" step="any" data-f="salary" value="' + E(f.salary) + '"></div>';
+    h += '<div class="lx-row"><label class="lx-lbl">Desired Salary</label> <input class="lx-in" data-f="custom_text_17" value="' + E(f.custom_text_17) + '"></div>';
+    h += '<div class="lx-row"><label class="lx-lbl">Pay notes</label> <input class="lx-in" data-f="compensation_notes" value="' + E(f.compensation_notes) + '"></div>';
+
+    h += '<div class="lx-row"><label class="lx-lbl">Global Status</label> <select class="lx-in" data-f="person_global_status_id">' +
+      STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (Number(f.person_global_status_id) === s[0] ? " selected" : "") + '>' + E(s[1]) + '</option>'; }).join("") +
+      '</select></div>';
+
+    h += '<div class="lx-row"><span class="lx-lbl">Gender</span> ' + ["Man", "Woman"].map(function (g) {
+      return '<button class="lx-tog' + (f.gender === g ? " on" : "") + '" data-act="tog" data-k="gender" data-v="' + g + '" aria-pressed="' + (f.gender === g) + '">' + g + '</button>';
+    }).join(" ") + '</div>';
+    h += '<div class="lx-row"><span class="lx-lbl">Country</span> ' + ["Canada", "United States"].map(function (g) {
+      return '<button class="lx-tog' + (f.country === g ? " on" : "") + '" data-act="tog" data-k="country" data-v="' + g + '" aria-pressed="' + (f.country === g) + '">' + g + '</button>';
+    }).join(" ") + '</div>';
+    h += '<div class="lx-row"><span class="lx-lbl">Record Holder</span> Ja Maralit</div>';
+
+    h += '<div class="lx-row"><span class="lx-lbl">Activities</span>' + (j.loxoJobId ? ' <span class="lx-muted">on ' + E(j.loxoJobName || j.title) + '</span>' : "") + '</div>';
+    ACTS.forEach(function (a) {
+      var on = !(f.acts && f.acts[a.key] === false);
+      h += '<label class="lx-chk"><input type="checkbox" data-f="act:' + a.key + '"' + (on ? " checked" : "") + '> ' + E(a.name) + '</label>';
+    });
+
+    var screenOn = !(f.acts && f.acts.screen === false);
+    h += '<div class="lx-row"><label class="lx-chk"><input type="checkbox" data-f="add_note"' + (f.add_note !== false ? " checked" : "") + '> Add note</label> <span class="lx-muted">' +
+      (screenOn ? "Goes on the Screening activity." : "Goes on a separate *Note activity.") + '</span></div>';
+    h += '<div class="lx-row"><textarea class="lx-in" rows="7" data-f="note"' + (f.add_note === false ? " disabled" : "") + '>' + E(f.note) + '</textarea></div>';
+
+    // 4. send
+    var why = !c.loxoPersonId ? "Link the Loxo candidate first." : (!j.loxoJobId ? "Link the Loxo job first." : "");
+    var sent = !!lx.sentAt;
+    var label = T.sending ? "Sending..." : (T.confirm ? "Sure? This logs the activities again" : (sent ? "Send again" : "Send to Loxo"));
+    h += '<div class="lx-row"><button class="lx-btn dark" data-act="send"' + (why || T.sending ? " disabled" : "") + '>' + E(label) + '</button>' +
+      (T.confirm ? ' <a href="#" class="lx-muted" data-act="cancel-confirm">Cancel</a>' : "") +
+      (why ? ' <span class="lx-muted">' + E(why) + '</span>' : "") + '</div>';
+    if (T.sendErr && T.sendErr !== "x") h += '<div class="lx-err">' + E(T.sendErr) + '</div>';
+
+    // result
+    if (lx.result) {
+      h += '<div class="lx-res">' + E(lx.result).replace(/\n/g, "<br>") + '</div>';
+      if (lx.sentAt) h += '<div class="lx-muted">Sent ' + E(new Date(lx.sentAt).toLocaleString()) + '</div>';
+    }
+    h += '</div>';
+    el.innerHTML = h;
+
+    if (fk) {
+      var n = el.querySelector('[data-f="' + fk.replace(/"/g, "") + '"]');
+      if (n) { try { n.focus(); if (s0 != null && n.setSelectionRange) n.setSelectionRange(s0, s1); } catch (e) { } }
+    }
+
+    el.onclick = onClick;
+    el.oninput = onInput;
+    el.onchange = onInput;
+    el.onkeydown = onKey;
+  }
+
+  function onKey(ev) {
+    var t = ev.target, k = t && t.getAttribute && t.getAttribute("data-f");
+    if (ev.key !== "Enter") return;
+    if (k === "candQ") { ev.preventDefault(); findCand(); }
+    if (k === "jobQ") { ev.preventDefault(); findJob(); }
+  }
+
+  function onInput(ev) {
+    var t = ev.target, k = t && t.getAttribute && t.getAttribute("data-f");
+    if (!k) return;
+    if (k === "candQ") { T.candQ = t.value; return; }
+    if (k === "jobQ") { T.jobQ = t.value; return; }
+    var f = getForm(lastSt);
+    if (k.indexOf("act:") === 0) {
+      if (ev.type !== "change") return;
+      f.acts = Object.assign({}, f.acts); f.acts[k.slice(4)] = !!t.checked;
+      persistSoon(); paint(); return;
+    }
+    if (k === "add_note") {
+      if (ev.type !== "change") return;
+      f.add_note = !!t.checked; persistSoon(); paint(); return;
+    }
+    if (k === "person_global_status_id") { f[k] = Number(t.value) || DEFAULT_STATUS; persistSoon(); return; }
+    f[k] = t.value;
+    persistSoon();
+  }
+
+  function onClick(ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
+    if (!b || !lastEl.contains(b)) return;
+    ev.preventDefault();
+    var a = b.getAttribute("data-act"), st = lastSt;
+    if (a !== "send" && a !== "cancel-confirm" && T.confirm) T.confirm = false;
+    if (a === "cand-find") return findCand();
+    if (a === "job-find") return findJob();
+    if (a === "cand-change") { T.candOpen = true; T.candRes = null; T.candErr = ""; return paint(); }
+    if (a === "cand-cancel") { T.candOpen = false; return paint(); }
+    if (a === "job-change") { T.jobOpen = true; T.jobRes = null; T.jobErr = ""; return paint(); }
+    if (a === "job-cancel") { T.jobOpen = false; return paint(); }
+    if (a === "cand-pick") {
+      var p = T.candRes && T.candRes[Number(b.getAttribute("data-i"))];
+      if (!p) return;
+      persistNow();
+      var keepForm = T.form;
+      T.candOpen = false; T.candRes = null;
+      st.saveCand({ loxoPersonId: p.id, loxoPersonName: p.name });
+      if (st.cand) { st.cand.loxoPersonId = p.id; st.cand.loxoPersonName = p.name; }
+      T.key = keyOf(st); T.form = keepForm;
+      return paint();
+    }
+    if (a === "job-pick") {
+      var x = T.jobRes && T.jobRes[Number(b.getAttribute("data-i"))];
+      if (!x) return;
+      persistNow();
+      var keep = T.form;
+      T.jobOpen = false; T.jobRes = null;
+      var nm = x.title + (x.company ? " | " + x.company : "");
+      st.saveJob({ loxoJobId: x.id, loxoJobName: nm });
+      if (st.job) { st.job.loxoJobId = x.id; st.job.loxoJobName = nm; }
+      T.key = keyOf(st); T.form = keep;
+      return paint();
+    }
+    if (a === "draft") return draftFromCall();
+    if (a === "tog") {
+      var f = getForm(st), k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
+      f[k] = f[k] === v ? "" : v;
+      persistSoon(); return paint();
+    }
+    if (a === "cancel-confirm") { T.confirm = false; return paint(); }
+    if (a === "send") return send();
+  }
+
+  window.CDLoxo = {
+    init: function (ctx) { C = ctx || {}; },
+    render: render,
+    tools: ["people_index", "people_show", "jobs_index", "jobs_show", "candidates_job_index", "workflow_stages_index", "people_update", "person_events_create"]
+  };
+})();
+</script>
+<script>
+{
+const LOGO = "data:image/png;base64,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";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nodash = s => String(s ?? "").replace(/\s+[—–]\s+/g, ", ").replace(/—/g, ", ").replace(/–/g, "-").replace(/--/g, "-");
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const cut = (s, n) => { s = String(s || ""); return s.length > n ? s.slice(0, n) + "\n[cut for length]" : s; };
+const bolden = s => esc(nodash(s)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const DESK = window.CDDesk || null, LOXO = window.CDLoxo || null;
+
+let db = null, sample = null, mcp = null, dl = null;
+const S = { jobs: {}, cands: {}, calls: {}, candId: "", jobId: "", view: "resume", busy: {}, ready: {} };
+try { S.candId = localStorage.getItem("cd_cand") || ""; S.jobId = localStorage.getItem("cd_job") || ""; } catch (e) {}
+const cand = () => S.cands[S.candId];
+/* Lists from Claude sometimes come back as one string or an object. Always get an array. */
+const AR = v => Array.isArray(v) ? v : (v == null || v === "") ? [] : typeof v === "string" ? v.split(/\n+/).map(x => x.replace(/^\s*[-*\u2022]\s*/, "").trim()).filter(Boolean) : typeof v === "object" ? Object.values(v) : [v];
+const job = () => S.jobs[S.jobId];
+const callKey = () => S.candId && S.jobId ? S.candId + "__" + S.jobId : "";
+const call = () => S.calls[callKey()] || {};
+const inApp = () => !!(DESK && DESK.inApp && DESK.inApp());
+
+/* ---------- toast + banner ---------- */
+let tt;
+function toast(msg, link) {
+  const t = $("toast"); t.textContent = msg;
+  if (link && /^https:\/\//.test(link)) { const a = document.createElement("a"); a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = " Open"; t.append(a); }
+  t.style.display = "block"; clearTimeout(tt); tt = setTimeout(() => t.style.display = "none", link ? 9000 : 4500);
+}
+function banner(msg) { const b = $("banner"); b.textContent = msg; b.style.display = msg ? "block" : "none"; }
+
+/* ---------- Claude + connectors ---------- */
+function errText(e) {
+  const c = e && e.code;
+  if (c === "needs_reauth") return "Reconnect " + (e.server || "the app") + " in claude.ai Settings, Connectors.";
+  if (c === "server_not_connected") return "Add " + (e.server || "the app") + " in claude.ai Settings, Connectors.";
+  if (c === "not_in_manifest" || c === "approval_required" || c === "consent_required") return "Allow " + (e.server || "that app") + " for this page and try again.";
+  if (c === "not_granted") return "This needs your OK. Try again and allow it.";
+  if (c === "rate_limited") return "Too many requests. Wait a moment and try again.";
+  if (c === "declined") return "Save cancelled.";
+  if (c === "invalid_json") return "Claude's answer came back in the wrong shape. Try again.";
+  return (e && e.message) ? String(e.message).slice(0, 200) : "Something went wrong.";
+}
+async function ask(prompt, data, opts = {}) {
+  if (!sample) throw { message: "Claude is not available here. Open this page in Claude." };
+  const input = prompt + "\n\n" + data;
+  const o = { modelTier: opts.tier || "default", cache: false };
+  if (opts.onText) o.onText = opts.onText;
+  if (opts.json) return await sample.json(input, o);
+  const r = await sample(input, o);
+  return r.text || "";
+}
+async function tool(server, name, input) {
+  if (!mcp) throw { message: "Connectors are not available here. Open this page in Claude." };
+  const r = await mcp.callTool(server, name, input);
+  return r.payload;
+}
+function arr(p) {
+  if (Array.isArray(p)) return p;
+  for (const k of ["files", "items", "results", "data"]) if (p && Array.isArray(p[k])) return p[k];
+  return [];
+}
+function asText(p) { if (typeof p === "string") return p; if (!p) return ""; return p.content || p.text || p.body || JSON.stringify(p); }
+
+/* ---------- db ---------- */
+async function put(col, id, data) {
+  if (!db) { toast("Saving needs this page open in Claude."); return; }
+  try { await db.doc(col + "/" + id).set(data); }
+  catch (e) { toast(e.code === "quota_exceeded" ? "Storage is full. Remove old candidates or jobs." : "Could not save: " + errText(e)); }
+}
+/* ---------- undo ---------- */
+const HIST = [];
+const COLS = { cands: () => S.cands, jobs: () => S.jobs, calls: () => S.calls };
+function updUndo() { const b = $("bUndo"); if (!b) return; const h = HIST[HIST.length - 1]; b.disabled = !h; b.title = h ? "Undo: " + h.label : "Nothing to undo"; }
+function mark(label, col, id, prev) { HIST.push({ label, col, id, prev }); if (HIST.length > 40) HIST.shift(); updUndo(); }
+async function undo() {
+  const h = HIST.pop(); updUndo(); if (!h) return toast("Nothing to undo.");
+  const m = COLS[h.col]();
+  if (h.prev === undefined) { delete m[h.id]; if (db) try { await db.doc(h.col + "/" + h.id).delete(); } catch (e) { toast(errText(e)); } }
+  else { m[h.id] = h.prev; await put(h.col, h.id, h.prev); if (h.col === "cands" && h.label.indexOf("Removed") === 0) S.candId = h.id; if (h.col === "jobs" && h.label.indexOf("Removed") === 0) S.jobId = h.id; }
+  if (h.col === "cands" && !S.cands[S.candId]) S.candId = "";
+  if (h.col === "jobs" && !S.jobs[S.jobId]) S.jobId = "";
+  render(); toast("Undid: " + h.label + ".");
+}
+async function patchCall(data) {
+  const k = callKey(); if (!k) return;
+  mark(data.writeupHtml !== undefined && Object.keys(data).length <= 2 ? "write-up edit" : "call change", "calls", k, S.calls[k]);
+  const next = Object.assign({}, call(), data, { candId: S.candId, jobId: S.jobId, updatedAt: Date.now() });
+  S.calls[k] = next; await put("calls", k, next);
+}
+async function saveCand(data) { const id = S.candId; if (!id) return; mark(data.resume ? "resume edit" : data.name ? "name change" : "candidate change", "cands", id, S.cands[id]); const next = Object.assign({}, S.cands[id], data); S.cands[id] = next; await put("cands", id, next); render(); }
+async function saveJob(data) { const id = S.jobId; if (!id) return; mark(data.sources ? "job source change" : "job change", "jobs", id, S.jobs[id]); const next = Object.assign({}, S.jobs[id], data); S.jobs[id] = next; await put("jobs", id, next); render(); }
+function listen() {
+  let got = 0;
+  const timer = setTimeout(() => { if (got < 3) banner("Saved data can't be reached yet. Check your connection."); }, 10000);
+  const on = (col, key) => db.collection(col).onSnapshot(snap => {
+    const m = {}; snap.docs.forEach(d => m[d.id] = d.data());
+    S[key] = m; S.ready[key] = true;
+    if (!snap.metadata.fromCache) { got++; if (got >= 3) { clearTimeout(timer); banner(""); } }
+    render();
+  }, e => { clearTimeout(timer); banner("Saved data stopped loading: " + errText(e)); });
+  on("jobs", "jobs"); on("cands", "cands"); on("calls", "calls");
+}
+
+/* ---------- file reading ---------- */
+const loaded = {};
+function loadScript(src) {
+  if (loaded[src]) return loaded[src];
+  return loaded[src] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej({ message: "Could not load the file reader." }); document.head.append(s); });
+}
+async function fileText(f) {
+  const n = f.name.toLowerCase();
+  if (n.endsWith(".pdf")) {
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    await loadScript(base + "pdf.worker.min.js"); await loadScript(base + "pdf.min.js");
+    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
+    const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    let out = "";
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pg = await pdf.getPage(i); const tc = await pg.getTextContent();
+      let line = "", lastY = null;
+      for (const it of tc.items) { const y = it.transform[5]; if (lastY !== null && Math.abs(y - lastY) > 2) { out += line.trim() + "\n"; line = ""; } line += it.str + (it.hasEOL ? "\n" : " "); lastY = y; }
+      out += line.trim() + "\n\n";
+    }
+    if (out.trim().length < 40) throw { message: "This PDF has no text (it may be a scan). Paste the text instead." };
+    return out;
+  }
+  if (n.endsWith(".docx")) {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+    return (await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  }
+  if (n.endsWith(".doc")) throw { message: "Old .doc files can't be read here. Save it as .docx or PDF, or paste the text." };
+  return await f.text();
+}
+
+/* ---------- prompts ---------- */
+const P_CAND = `You read a candidate's resume. Return JSON only:
+{"name":"","phone":"","email":"","resume":{"headline":"","summary":"","skills":[],"experience":[{"title":"","dates":"","company":"","location":"","bullets":[]}],"education":[{"qualification":"","institution":"","location":"","details":[]}],"certifications":[],"other_sections":[{"heading":"","items":[]}]}}
+Rules:
+- Copy the candidate's own words exactly. Do not reword, shorten, merge or add anything. Only sort the text into the fields.
+- headline: ONE short job title only, the current or most recent one as written (for example "Process Engineer"). Never a list of titles, skills or a tagline.
+- summary: their own summary or profile text if the resume has one, else "".
+- skills: their listed skills as written, else [].
+- experience: most recent first. dates as "MMM YYYY - MMM YYYY" (example "Jun 2020 - Apr 2022" or "Mar 2019 - Present"). If only a year is given, keep the year.
+- bullets: every bullet or duty line under that job, word for word.
+- education: degrees, diplomas and formal training. qualification = the degree or program as written; institution = the school; location = city or province if given; details = extra lines under it, only if written.
+- certifications: certificates, licences, tickets and safety cards, one per item, as written. Keep them out of education.
+- other_sections: only sections the resume really has beyond these (for example Languages, Awards), heading and items as written. Else [].
+- phone and email from the contact block, "" if missing.
+- Never make up facts.`;
+
+const P_JOB = `From this job posting or intake text, return JSON only: {"title":"","company":"","location":""}. Use "" for anything not stated.`;
+
+const P_BRAIN = `You are the research partner of Ja, an agency recruiter in Canada (Top Tier Talent Group) who places technical and industrial people: manufacturing, engineering, quality, operations, maintenance and plant leadership. Build a ROLE BRIEF Ja reads live on calls, and that fit checks are judged against.
+
+HARD RULES
+- Only state what the sources or the web research actually show. If something is not known, leave the field out or leave it empty. Never write "unknown", "not stated", "to be confirmed", "confirm", "TBD" or anything like it.
+- Do not mention contract, permanent, pay, shift or benefits unless a source says so.
+- Web research pages can be about a different company with the same name. Use a page only when it clearly matches this company and location.
+- Short, simple words. No em dashes or en dashes.
+
+WHAT TO WRITE
+- pitch: 3 to 5 short punchy lines Ja can say out loud to sell the role, like a strong job ad hook. Concrete, no hype words.
+- company: 2 to 4 one-line pitch facts about the company, each with a short label (for example "Makes", "Customers", "Site"). One line each, max about 14 words. Only facts you have.
+- setting: the real working setting, only known items. Think: segment and place in the chain (OEM, Tier 1, Tier 2, job shop), volume and pace, product mix, quality system, processes, plant and team. High-volume Tier 1 automotive (fast cycle times, IATF 16949, PPAP, launch pressure) is NOT the same as aerospace (low volume, high mix, slower cadence, AS9100, first article, heavy paperwork), even though both are manufacturing.
+- role_core: what the job really is day to day, 2 to 3 sentences.
+- translation_map: 6 to 9 backgrounds Ja is likely to see, each strong, partial or no, with a short plain reason grounded in setting. Include tempting look-alikes that do not carry over. Do not salvage weak matches.
+- questions: 8 to 10 questions that sound like a real conversation between two people, not an exam. Casual, open, one idea each. Example style: "So what does a normal day on your line look like?" or "When a part fails a check, what's the first thing you do?"
+- cheat_sheet: 8 to 15 key terms and short forms from this job and industry that a candidate might use or ask about, each explained in one plain line Ja can say back. Example: {"term":"PPAP","plain":"The parts approval package the car maker signs off before a part goes into production."}
+
+Return JSON only:
+{"title":"","company_name":"","location":"",
+"pitch":["",""],
+"company":[{"label":"","text":""}],
+"setting":[{"label":"","value":""}],
+"role_core":"",
+"must_haves":[""],"nice_to_haves":[""],"first_90_days":[""],
+"translation_map":[{"background":"","verdict":"strong|partial|no","why":""}],
+"watch_outs":[""],
+"questions":[""],
+"cheat_sheet":[{"term":"","plain":""}]}`;
+
+const P_FIT = `You check whether a candidate fits a role for Ja, an agency recruiter at Top Tier Talent Group. Clients pay a premium, so only real fits go forward.
+
+Judge by setting, not by words. Read what the candidate actually did: industry, segment, volume and pace, quality system, processes, team size, scope and level. Compare to the role brief and its translation map. A matching title or keyword means nothing if the setting is different. A smaller title can still fit if the person already did the core work. Do not stretch a weak match. Say no plainly when it is no.
+
+Use the call transcript if there is one; it outranks the resume where they differ. Short, simple words. No em dashes or en dashes.
+
+Return JSON only:
+{"verdict":"strong|partial|no","headline":"one plain sentence why","level":"the level the evidence supports","settings":[{"factor":"","role":"","candidate":"","match":"yes|partly|no"}],"carries_over":[""],"gaps":[""],"probe_questions":["4 to 6 questions, said the way you would ask them on a call"]}`;
+
+const P_WRITE = `Write a client submission email body for Ja, an agency recruiter at Top Tier Talent Group, in his exact house format. Two real examples of his format:
+
+EXAMPLE A
+Hi Sherridon,
+I'd like to share **Vishnu Visakan** for the **Robotic Technician**
+**Title:** Robotic Welding Technologist
+**Current Company:** Guelph Manufacturing Group
+**Compensation:** Currently $33/hour, targeting $36-40/hour
+**Location:** Open to relocation
+**Interview Availability:** Flexible
+**Profile Summary**
+Vishnu brings over 2.5 years of hands-on automotive robotic welding experience, supported by an **Applied Electrical Motion & Control certificate** and a degree in **Electrical and Instrumentation Engineering**.
+- Develops and modifies **ABB robot programs**, teaching positions, refining weld paths, adjusting torch angles and modifying welding sequences.
+- Goes online with **Allen-Bradley Logix 500 and Studio 5000** to troubleshoot faults.
+
+EXAMPLE B
+Hi Melissa,
+I'd like to present **Gabriel Beau** for the **Maintenance Planner** opportunity with **Diageo**.
+**Name:** Gabriel Beau
+**Title:** Application Engineering Specialist, Price Industries
+**Location:** Manitoba (40 minutes from Gimli). Open to provincial and international travel.
+**Compensation:** Currently $102K, targeting similar or higher.
+**Interview Availability:** Flexible
+**Start Date / Notice Period:** 2 weeks
+**Reason for Leaving:** Seeking a new opportunity outside HVAC after 17 years with Price Industries.
+
+RULES
+- facts: use these labels, in this order, and include a label ONLY if the call or resume gives it: Name, Title, Current Company, Compensation (current and target on ONE line, like "Currently $X, targeting $Y"), Location (add relocation openness on the same line if discussed), Shift, Interview Availability, Start Date / Notice Period (put any start date notes here), Reason for Leaving (can cover more than one reason).
+- summary: one paragraph in Ja's voice, 2 to 3 sentences, why this person fits this seat. Wrap key credentials in **double asterisks**.
+- bullets: 4 to 7 bullets that read like a recruiter who spoke with them, not a copy of the resume. Present tense for current work. Wrap only substantive keywords in **double asterisks** (companies, systems, numbers, parts, certifications). Never start a bullet with a bold label.
+- Position the person at the highest level the evidence supports, never beyond.
+- Every claim must come from the resume or the call. List in call_only every claim you used that is on the call but NOT on the resume, so Ja can get it added to the resume before sending (clients check this).
+- greeting: "Hi FIRSTNAME," using the client contact's first name if the sources name one, else "Hi,".
+- subject: "Candidate Profile: ROLE - CANDIDATE NAME".
+- No em dashes or en dashes anywhere. No sign-off.
+
+Return JSON only:
+{"subject":"","greeting":"","opener":"","facts":[{"label":"","value":""}],"summary":"","bullets":[""],"call_only":[""]}`;
+
+const P_EMAIL = `Write the after-call email from Ja (agency recruiter, Top Tier Talent Group) to the candidate he just spoke with.
+- Start with "Hi FIRSTNAME," using the candidate's first name.
+- Thank them for the time, recap the role in one or two lines, and recap what you agreed on the call.
+- Give clear next steps, and list anything Ja still needs from them (for example an updated resume, references, availability) only if the call shows it.
+- Short, simple, warm, human. 90 to 160 words. Plain text, no markdown.
+- No em dashes or en dashes. No sign-off and no name at the end; his signature is added on its own.
+- Only use facts from the transcript and the role brief. Leave out the client's name if the brief says it is confidential.
+Return JSON only: {"subject":"","body":""}`;
+
+/* ---------- context ---------- */
+function jobContext(j) {
+  let s = "=== JOB DESCRIPTION ===\n" + cut(j.jd, 40000);
+  AR(j.sources).forEach(x => s += "\n\n=== SOURCE: " + x.label + " ===\n" + cut(x.text, 25000));
+  return s;
+}
+const briefText = b => b ? JSON.stringify(b) : "(no brief)";
+
+/* ---------- actions ---------- */
+async function addCandidate(text) {
+  const r = await ask(P_CAND, "=== RESUME TEXT ===\n" + cut(text, 60000), { json: true });
+  const id = uid("c");
+  const doc = { name: nodash(r.name || "New candidate"), phone: r.phone || "", email: r.email || "", resumeText: cut(text, 120000), resume: r.resume || {}, createdAt: Date.now() };
+  S.cands[id] = doc; S.candId = id; await put("cands", id, doc); S.view = "resume"; render();
+  toast("Candidate added.");
+}
+async function addJob(text) {
+  const r = await ask(P_JOB, cut(text, 20000), { json: true });
+  const id = uid("j");
+  const doc = { title: r.title || "New job", company: r.company || "", location: r.location || "", jd: cut(text, 120000), sources: [], brain: null, createdAt: Date.now() };
+  S.jobs[id] = doc; S.jobId = id; await put("jobs", id, doc); render();
+  buildBrief();
+}
+async function addSource(label, text) {
+  const j = job(); if (!j) return;
+  await saveJob({ sources: [...AR(j.sources), { id: uid("s"), label: label || "Notes", text: cut(text, 60000) }], stale: true });
+  toast("Source added. Rebuild the brief to use it.");
+}
+async function buildBrief() {
+  const id = S.jobId, j = S.jobs[id]; if (!j) return;
+  S.busy.brief = "Building"; render();
+  try {
+    let research = "", urls = j.researchUrls || [];
+    if (inApp() && (j.company || j.title)) {
+      S.busy.brief = "Looking up the company"; render();
+      try { const r = await DESK.research(j.company || j.title, j.location || ""); research = r.text || ""; urls = r.urls || []; }
+      catch (e) { toast("Web lookup failed, building from your sources: " + errText(e)); }
+      S.busy.brief = "Building"; render();
+    }
+    const data = jobContext(j) + (research ? "\n\n=== WEB RESEARCH (public pages, may include other companies with the same name) ===\n" + cut(research, 40000) : "");
+    const b = await ask(P_BRAIN, data, { json: true, tier: "complex" });
+    const cur = S.jobs[id] || j;
+    const next = Object.assign({}, cur, { brain: b, stale: false, briefAt: Date.now(), researchUrls: urls,
+      title: cur.title === "New job" && b.title ? b.title : cur.title, company: cur.company || b.company_name || "", location: cur.location || b.location || "" });
+    S.jobs[id] = next; await put("jobs", id, next);
+  } catch (e) { toast("Brief failed: " + errText(e)); }
+  S.busy.brief = false; render();
+}
+async function checkFit() {
+  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  if (!j.brain) return toast("Build the role brief first.");
+  S.busy.fit = true; render();
+  try {
+    const f = await ask(P_FIT, "=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== RESUME ===\n" + cut(c.resumeText, 50000) + "\n\n=== CALL TRANSCRIPT ===\n" + cut(call().transcript || "(none yet)", 50000), { json: true, tier: "complex" });
+    await patchCall({ fit: f, fitAt: Date.now() });
+  } catch (e) { toast("Fit check failed: " + errText(e)); }
+  S.busy.fit = false; render();
+}
+function wuToHtml(w) {
+  const facts = AR(w.facts).filter(f => f && f.label && String(f.value || "").trim());
+  let h = "<p>" + bolden(w.greeting || "Hi,") + "</p><p>" + bolden(w.opener || "") + "</p>";
+  if (facts.length) h += "<p>" + facts.map(f => "<b>" + esc(nodash(f.label)) + ":</b> " + bolden(f.value)).join("<br>") + "</p>";
+  h += "<p><b>Profile Summary</b></p><p>" + bolden(w.summary || "") + "</p>";
+  const bl = AR(w.bullets).filter(Boolean);
+  if (bl.length) h += "<ul>" + bl.map(b => "<li>" + bolden(b) + "</li>").join("") + "</ul>";
+  return h + "<p><b>CV attached.</b></p>";
+}
+async function writeUp() {
+  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  if (!j.brain) return toast("Build the role brief first.");
+  S.view = "write";
+  if (!call().fit) await checkFit();
+  S.busy.write = true; render();
+  try {
+    const w = await ask(P_WRITE, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== JOB ===\n" + j.title + (j.company ? " at " + j.company : "") + "\n\n=== SOURCES (may name the client contact) ===\n" + cut(jobContext(j), 20000) + "\n\n=== FIT CHECK ===\n" + JSON.stringify(call().fit || {}) + "\n\n=== RESUME ===\n" + cut(c.resumeText, 50000) + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(call().transcript || "(none)", 60000), { json: true, tier: "complex" });
+    await patchCall({ writeupHtml: clean(wuToHtml(w)), writeupSubject: nodash(w.subject || ""), callOnly: AR(w.call_only).filter(Boolean).map(nodash), writeAt: Date.now() });
+  } catch (e) { toast("Write-up failed: " + errText(e)); }
+  S.busy.write = false; S.wuFocus = false; render();
+}
+async function makeEmail() {
+  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  if (!(call().transcript || "").trim()) toast("No transcript yet, so the email will be general.");
+  S.busy.email = true; render();
+  try {
+    const e = await ask(P_EMAIL, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain || { title: j.title, company: j.company }) + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(call().transcript || "(none)", 60000), { json: true });
+    const em = { subject: nodash(e.subject), body: nodash(e.body) };
+    await patchCall({ email: em }); emailSheet(em);
+  } catch (e) { toast("Email failed: " + errText(e)); }
+  S.busy.email = false; render();
+}
+async function gmailDraft(to, subject, body, btn) {
+  btn.disabled = true; btn.textContent = "Creating...";
+  try {
+    const p = await tool("Gmail", "create_draft", { to: to ? [to] : [], subject, body, includeSignature: true });
+    await patchCall({ email: { subject, body }, draftAt: Date.now() });
+    closeModal(); toast("Gmail draft created. Nothing was sent.", p && p.viewUrl);
+  } catch (e) { btn.disabled = false; btn.textContent = "Create Gmail draft"; toast("Draft failed: " + errText(e)); }
+}
+
+/* ---------- rich text helpers ---------- */
+const OK_TAGS = new Set(["B", "STRONG", "I", "EM", "U", "BR", "P", "DIV", "UL", "OL", "LI"]);
+function clean(html) {
+  const doc = new DOMParser().parseFromString("<div id=r>" + html + "</div>", "text/html");
+  const walk = n => {
+    for (const ch of [...n.childNodes]) {
+      if (ch.nodeType === 3) continue;
+      if (ch.nodeType !== 1) { ch.remove(); continue; }
+      walk(ch);
+      const bold = ch.tagName === "SPAN" && /font-weight:\s*(bold|[6-9]00)/i.test(ch.getAttribute("style") || "");
+      if (bold) { const b = doc.createElement("b"); while (ch.firstChild) b.append(ch.firstChild); ch.replaceWith(b); continue; }
+      if (!OK_TAGS.has(ch.tagName)) { if (/^(SCRIPT|STYLE|IFRAME|OBJECT|IMG|SVG)$/.test(ch.tagName)) ch.remove(); else ch.replaceWith(...ch.childNodes); continue; }
+      for (const a of [...ch.attributes]) ch.removeAttribute(a.name);
+    }
+  };
+  const r = doc.getElementById("r"); walk(r); return r.innerHTML;
+}
+function htmlToText(html) {
+  const d = document.createElement("div"); d.innerHTML = clean(html);
+  d.querySelectorAll("li").forEach(li => li.prepend("- "));
+  d.querySelectorAll("br").forEach(b => b.replaceWith("\n"));
+  d.querySelectorAll("p,div,li").forEach(p => p.append("\n"));
+  return d.textContent.replace(/\n{3,}/g, "\n\n").trim();
+}
+async function copyRich(html) {
+  const wrapped = '<div style="font-family:Arial,sans-serif;font-size:11pt;color:#000">' + clean(html) + "</div>";
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([wrapped], { type: "text/html" }), "text/plain": new Blob([htmlToText(html)], { type: "text/plain" }) })]);
+    toast("Copied with bold. Paste it into Gmail.");
+  } catch (e) {
+    const ed = document.querySelector(".wu"); if (!ed) return;
+    const r = document.createRange(); r.selectNodeContents(ed); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand("copy"); toast("Copied."); } catch (er) { toast("Copy was blocked. Select the text and press Cmd+C."); }
+  }
+}
+
+/* ---------- markdown save ---------- */
+const list = a => AR(a).filter(Boolean).map(x => "- " + x).join("\n");
+function buildMd() {
+  const c = cand() || {}, j = job() || {}, k = call(), b = j.brain || {}, r = c.resume || {};
+  const L = [];
+  L.push("# " + (c.name || "Candidate") + " | " + (j.title || "Job") + (j.company ? " | " + j.company : ""));
+  L.push("Saved " + new Date().toLocaleString("en-CA") + " from TTTG Call Desk\n");
+  L.push("## Candidate\n- Name: " + (c.name || "") + "\n- Phone: " + (c.phone || "") + "\n- Email: " + (c.email || "") + "\n");
+  L.push("## Job\n- Title: " + (j.title || "") + "\n- Company: " + (j.company || "") + "\n- Location: " + (j.location || "") + "\n");
+  if (b.pitch) {
+    L.push("## Role brief\n### Pitch\n" + AR(b.pitch).join("\n"));
+    if (AR(b.company).length) L.push("### The company\n" + AR(b.company).map(x => "- " + x.label + ": " + x.text).join("\n"));
+    if (AR(b.setting).length) L.push("### Setting\n" + AR(b.setting).map(s => "- " + s.label + ": " + s.value).join("\n"));
+    if (b.role_core) L.push("### The job day to day\n" + b.role_core);
+    L.push("### Questions\n" + list(b.questions));
+    if (AR(b.cheat_sheet).length) L.push("### Cheat sheet\n" + AR(b.cheat_sheet).map(t => "- " + t.term + ": " + t.plain).join("\n"));
+    L.push("### Translation map\n" + AR(b.translation_map).map(t => "- " + t.background + ": " + String(t.verdict || "").toUpperCase() + ". " + t.why).join("\n"));
+    L.push("### Must haves\n" + list(b.must_haves) + "\n\n### Nice to haves\n" + list(b.nice_to_haves) + "\n\n### First 90 days\n" + list(b.first_90_days) + "\n\n### Watch outs\n" + list(b.watch_outs));
+    if (AR(j.researchUrls).length) L.push("### Looked up\n" + list(j.researchUrls));
+  }
+  if (k.fit) {
+    const f = k.fit;
+    L.push("## Fit check\n**" + String(f.verdict || "").toUpperCase() + "**: " + (f.headline || "") + "\n\nLevel: " + (f.level || ""));
+    L.push(AR(f.settings).map(s => "- " + s.factor + ": role " + s.role + " | candidate " + s.candidate + " | " + s.match).join("\n"));
+    L.push("### Carries over\n" + list(f.carries_over) + "\n\n### Gaps\n" + list(f.gaps) + "\n\n### Probe questions\n" + list(f.probe_questions) + "\n");
+  }
+  if (k.writeupHtml) L.push("## Write-up\nSubject: " + (k.writeupSubject || "") + "\n\n" + htmlToText(k.writeupHtml) + (AR(k.callOnly).length ? "\n\n### On the call, not on the resume\n" + list(k.callOnly) : "") + "\n");
+  if (k.email) L.push("## After-call email\n**Subject:** " + k.email.subject + "\n\n" + k.email.body + "\n");
+  if (k.loxo && k.loxo.result) L.push("## Loxo\n" + (typeof k.loxo.result === "string" ? k.loxo.result : JSON.stringify(k.loxo.result)) + "\n");
+  if (k.transcript) L.push("## Call transcript\n" + k.transcript + "\n");
+  L.push("## Job description\n" + (j.jd || ""));
+  AR(j.sources).forEach(s => L.push("## Source: " + s.label + "\n" + s.text));
+  const rn = norm(c.resume);
+  L.push("## Resume\n### " + (rn.headline || ""));
+  if (rn.summary) L.push(rn.summary);
+  if (rn.skills.length) L.push("### Skills\n" + list(rn.skills));
+  rn.experience.forEach(x => L.push("### " + x.title + " | " + x.company + " | " + x.location + " | " + x.dates + "\n" + list(x.bullets)));
+  if (rn.education.length) L.push("### Education and Training\n" + rn.education.map(e => "- " + [e.qualification, [e.institution, e.location].filter(Boolean).join(" - ")].filter(Boolean).join(", ")).join("\n"));
+  if (rn.certifications.length) L.push("### Certifications\n" + list(rn.certifications));
+  rn.other.forEach(s => L.push("### " + s.heading + "\n" + list(s.items)));
+  return L.join("\n\n");
+}
+async function driveFolder() {
+  const found = arr(await tool("Google Drive", "search_files", { query: "title = 'TTTG Call Desk' and mimeType = 'application/vnd.google-apps.folder' and trashed = false", pageSize: 5, excludeContentSnippets: true }));
+  if (found.length) return found[0].id;
+  const f = await tool("Google Drive", "create_file", { title: "TTTG Call Desk", contentMimeType: "application/vnd.google-apps.folder" });
+  return f && f.id;
+}
+
+/* ---------- Google Doc resume (TTTG Resume Format Contract 1.0.0, preferred route) ---------- */
+const GDOC_MASTER = "1gVB5pqF5jmyh0xqrLW7gA0ZFkhhI9qxyO1G3d3eXXpc"; // "TTTG Resume Master - Placeholders"
+/* TTTG Google Doc filler: turns a copy of the placeholder master into a candidate resume.
+   Input: doc (Docs API documents.get JSON), name, r (normalized resume). Output: batchUpdate requests. */
+function gdocFill(doc, name, r, measure) {
+  const tab = (doc.tabs && doc.tabs[0] && doc.tabs[0].documentTab) || doc;
+  const body = tab.body.content;
+  const paras = body.filter(e => e.paragraph).map(e => ({
+    s: e.startIndex, e: e.endIndex,
+    t: e.paragraph.elements.map(x => (x.textRun && x.textRun.content) || "").join("")
+  }));
+  const find = k => paras.findIndex(p => p.t.includes(k));
+  const P = k => { const i = find(k); if (i < 0) throw new Error("Master is missing " + k); return paras[i]; };
+  const next = p => paras[paras.indexOf(p) + 1];
+  const prev = p => paras[paras.indexOf(p) - 1];
+  const head = h => paras.find(p => p.t.replace(/\n$/, "") === h);
+  const clean = s => String(s == null ? "" : s).replace(/[–—]/g, "-").replace(/[\r\n\t\v]+/g, " ").replace(/\s+/g, " ").trim();
+
+  const R = [];
+  const del = (a, b) => { if (b > a) R.push({ deleteContentRange: { range: { startIndex: a, endIndex: b } } }); };
+  const ins = (i, t) => { if (t) R.push({ insertText: { location: { index: i }, text: t } }); };
+  const ts = (a, b, st, fields) => { if (b > a) R.push({ updateTextStyle: { range: { startIndex: a, endIndex: b }, textStyle: st, fields } }); };
+  const plain = (a, b, size = 11) => ts(a, b, { bold: false, italic: false, fontSize: { magnitude: size, unit: "PT" }, weightedFontFamily: { fontFamily: "Arial" } }, "bold,italic,fontSize,weightedFontFamily");
+  const bold = (a, b) => ts(a, b, { bold: true }, "bold");
+  const ital = (a, b) => ts(a, b, { italic: true }, "italic");
+  const ps = (a, b, st, fields) => { if (b > a) R.push({ updateParagraphStyle: { range: { startIndex: a, endIndex: b }, paragraphStyle: st, fields } }); };
+  const bullets = (a, b) => { if (b > a) { R.push({ createParagraphBullets: { range: { startIndex: a, endIndex: b }, bulletPreset: "BULLET_DISC_CIRCLE_SQUARE" } }); ps(a, b, { indentFirstLine: { magnitude: 18, unit: "PT" }, indentStart: { magnitude: 36, unit: "PT" }, indentEnd: { magnitude: 0, unit: "PT" } }, "indentFirstLine,indentStart,indentEnd"); } };
+  const boldDigits = (a, text) => { const re = /[^\s(]*\d[^\s]*?(?=[.,;:)]*(\s|$))/g; let m; while ((m = re.exec(text))) bold(a + m.index, a + m.index + m[0].length); };
+
+  /* Lay out lines into text, return [{a,b,line}] absolute ranges (b excludes newline). */
+  const layout = (s, lines) => { let pos = s; const out = lines.map(l => { const o = { ...l, a: pos, b: pos + l.text.length }; pos = o.b + 1; return o; }); return { text: lines.map(l => l.text).join("\n"), out }; };
+
+  /* Column list (Skills / Certifications): one bullet placeholder inside a 2-column section. */
+  const colList = (key, heading, items) => {
+    const p = P(key), h = head(heading);
+    items = items.map(clean).filter(Boolean);
+    if (!items.length) {
+      // heading, section break, bullet, section break, blank -> remove heading through the blank after the column section
+      const after = next(p);
+      del(h.s, after.e);
+      return;
+    }
+    del(p.s, p.e - 1);
+    const { text, out } = layout(p.s, items.map(t => ({ text: t })));
+    ins(p.s, text);
+    plain(p.s, p.s + text.length);
+  };
+
+  /* ---- Certifications ---- */
+  colList("{{CERT}}", "Certifications", r.certifications || []);
+
+  /* ---- Education and Training ---- */
+  {
+    const q = P("{{QUALIFICATION}}"), inst = next(q), blank = next(inst), h = head("Education and Training");
+    const ed = AR(r.education).map(e => ({ q: clean(e.qualification), i: clean(e.institution), l: clean(e.location), d: AR(e.details).map(clean).filter(Boolean) })).filter(e => e.q || e.i || e.l || e.d.length);
+    if (!ed.length) del(h.s, blank.e);
+    else {
+      del(inst.s, inst.e); del(q.s, q.e - 1);
+      const lines = [];
+      ed.forEach((e, k) => {
+        if (k) lines.push({ text: "", kind: "gap" });
+        if (e.q) lines.push({ text: e.q, kind: "q" });
+        if (e.i || e.l) lines.push({ text: [e.i, e.l].filter(Boolean).join(" - "), kind: "inst", il: e.i.length });
+        e.d.forEach(t => lines.push({ text: t, kind: "d" }));
+      });
+      const { text, out } = layout(q.s, lines);
+      ins(q.s, text);
+      const end = q.s + text.length;
+      plain(q.s, end); ps(q.s, end + 1, { keepWithNext: false }, "keepWithNext");
+      out.forEach(o => {
+        if (o.kind === "q") { bold(o.a, o.b); ps(o.a, o.b + 1, { keepWithNext: true }, "keepWithNext"); }
+        if (o.kind === "inst" && o.il) ital(o.a, o.a + o.il);
+        if (o.kind === "d") { bullets(o.a, o.b + 1); boldDigits(o.a, o.text); }
+      });
+    }
+  }
+
+  /* ---- Professional Experience ---- */
+  {
+    const jt = P("{{JOB_TITLE}}"), em = next(jt), bl = next(em), blank = next(bl), h = head("Professional Experience");
+    const xs = AR(r.experience).map(x => ({ t: clean(x.title), d: clean(x.dates), c: clean(x.company), l: clean(x.location), b: AR(x.bullets).map(clean).filter(Boolean) })).filter(x => x.t || x.c || x.b.length);
+    if (!xs.length) del(h.s, blank.e);
+    else {
+      del(em.s, bl.e); del(jt.s, jt.e - 1);
+      const lines = [];
+      xs.forEach((x, k) => {
+        if (k) lines.push({ text: "", kind: "gap" });
+        /* Keep dates on the first line: if title + dates overflow the 453.5 pt tab, break the title with a soft line break after the dates. */
+        let t1 = x.t, t2 = "";
+        if (x.d && measure) {
+          const room = 453.5 - measure(x.d, false) - 14;
+          if (measure(x.t, true) > room) {
+            const w = x.t.split(" "); let k = w.length;
+            while (k > 1 && measure(w.slice(0, k).join(" "), true) > room) k--;
+            t1 = w.slice(0, k).join(" "); t2 = w.slice(k).join(" ");
+          }
+        }
+        const tl = x.d ? (t1 || " ") + "\t" + x.d + (t2 ? "\u000b" + t2 : "") : x.t;
+        lines.push({ text: tl, kind: "t", ll: t1.length, l2: t2 ? [tl.length - t2.length, tl.length] : null });
+        if (x.c || x.l) lines.push({ text: x.l ? x.c + "\t" + x.l : x.c, kind: "c", ll: x.c.length });
+        x.b.forEach(t => lines.push({ text: t, kind: "b" }));
+      });
+      const { text, out } = layout(jt.s, lines);
+      ins(jt.s, text);
+      const end = jt.s + text.length;
+      plain(jt.s, end); ps(jt.s, end + 1, { keepWithNext: false }, "keepWithNext");
+      out.forEach(o => {
+        if (o.kind === "t") { bold(o.a, o.a + o.ll); if (o.l2) bold(o.a + o.l2[0], o.a + o.l2[1]); ps(o.a, o.b + 1, { keepWithNext: true }, "keepWithNext"); }
+        if (o.kind === "c") { ital(o.a, o.a + o.ll); ps(o.a, o.b + 1, { keepWithNext: true }, "keepWithNext"); }
+        if (o.kind === "b") { bullets(o.a, o.b + 1); boldDigits(o.a, o.text); }
+      });
+    }
+  }
+
+  /* ---- Skills ---- */
+  colList("{{SKILL}}", "Skills", r.skills || []);
+
+  /* ---- Profile Summary ---- */
+  {
+    const p = P("{{SUMMARY}}"), h = head("Profile Summary"), blank = next(p), s = clean(r.summary);
+    if (!s) del(h.s, blank.e);
+    else { const a = p.s + p.t.indexOf("{{SUMMARY}}"); del(a, a + 11); ins(a, s); plain(a, a + s.length); boldDigits(a, s); }
+  }
+
+  /* ---- Professional title ---- */
+  {
+    const p = P("{{TITLE}}"), s = clean(r.headline);
+    if (!s) del(p.s, p.e);
+    else { const a = p.s + p.t.indexOf("{{TITLE}}"); del(a, a + 9); ins(a, s); ts(a, a + s.length, { bold: true, italic: false, fontSize: { magnitude: 12, unit: "PT" }, weightedFontFamily: { fontFamily: "Arial" } }, "bold,italic,fontSize,weightedFontFamily"); }
+  }
+
+  /* ---- Name ---- */
+  {
+    const p = P("{{NAME}}"), s = clean(name) || "Candidate";
+    const a = p.s + p.t.indexOf("{{NAME}}"); del(a, a + 8); ins(a, s);
+    ts(a, a + s.length, { bold: true, italic: false, fontSize: { magnitude: 15, unit: "PT" }, weightedFontFamily: { fontFamily: "Arial" } }, "bold,italic,fontSize,weightedFontFamily");
+  }
+  return R;
+}
+
+/* Readback check against the contract. Returns a list of problems (empty = pass). */
+function gdocVerify(doc, name) {
+  const tab = (doc.tabs && doc.tabs[0] && doc.tabs[0].documentTab) || doc;
+  const ns = (tab.namedStyles.styles.find(s => s.namedStyleType === "NORMAL_TEXT") || {}).textStyle || {};
+  const baseFont = (ns.weightedFontFamily || {}).fontFamily || "Arial", baseSize = (ns.fontSize || {}).magnitude || 11;
+  const bad = [], ds = tab.documentStyle, txt = [];
+  if (Math.round(ds.pageSize.width.magnitude) !== 595 || Math.round(ds.pageSize.height.magnitude) !== 842) bad.push("Page is not A4");
+  ["marginTop", "marginBottom", "marginLeft", "marginRight"].forEach(m => { if ((ds[m] || {}).magnitude !== 72) bad.push(m + " is not 72 pt"); });
+  const heads = ["Profile Summary", "Skills", "Professional Experience", "Education and Training", "Certifications"];
+  const sizes = {};
+  tab.body.content.forEach(e => {
+    if (!e.paragraph) return;
+    const t = e.paragraph.elements.map(x => (x.textRun && x.textRun.content) || "").join("");
+    txt.push(t);
+    if (e.paragraph.bullet && !t.replace(/[\s]/g, "")) bad.push("Blank bullet at " + e.startIndex);
+    e.paragraph.elements.forEach(x => {
+      if (!x.textRun || !x.textRun.content.replace(/\s/g, "")) return;
+      const st = x.textRun.textStyle || {};
+      const f = (st.weightedFontFamily || {}).fontFamily || baseFont, z = (st.fontSize || {}).magnitude || baseSize;
+      if (f !== "Arial") bad.push("Font " + f + " in: " + x.textRun.content.slice(0, 30));
+      sizes[z] = (sizes[z] || 0) + 1;
+    });
+    if (t.includes("\t") && !(e.paragraph.paragraphStyle.tabStops || []).some(s => s.offset.magnitude === 453.5 && s.alignment === "END")) bad.push("Tab line lost its 453.5 pt stop: " + t.slice(0, 30));
+  });
+  const all = txt.join("");
+  if (/\{\{[A-Z_]+\}\}/.test(all)) bad.push("Placeholder left: " + all.match(/\{\{[A-Z_]+\}\}/)[0]);
+  ["Jordan Bennett", "Northfield", "Harbourline", "Ontario Technical College"].forEach(s => { if (all.includes(s)) bad.push("Sample text left: " + s); });
+  if (name && !all.includes(name.trim())) bad.push("Full name missing");
+  const order = heads.map(h => txt.findIndex(t => t === h + "\n")).filter(i => i >= 0);
+  if (order.some((v, i) => i && v < order[i - 1])) bad.push("Section order wrong");
+  Object.keys(sizes).forEach(z => { if (![11, 12, 15].includes(+z)) bad.push("Unexpected font size " + z); });
+  return bad;
+}
+
+const docOf = p => { p = (p && p.content && p.content.tabs) ? p.content : p; if (typeof p === "string") { try { p = JSON.parse(p); p = p.content || p; } catch (e) {} } return p; };
+function findPdf64(p, depth = 0) {
+  if (depth > 6 || p == null) return "";
+  if (typeof p === "string") { const i = p.indexOf("JVBER"); return i >= 0 ? p.slice(i).replace(/[^A-Za-z0-9+/=]/g, "") : ""; }
+  if (typeof p === "object") for (const k of Object.keys(p)) { const v = findPdf64(p[k], depth + 1); if (v) return v; }
+  return "";
+}
+/* Copy the master, fill it, read it back and check it. Returns { id, url, problems }. */
+async function makeGdoc(c) {
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  const m = new window.jspdf.jsPDF({ unit: "pt" });
+  const measure = (t, b) => { m.setFont("helvetica", b ? "bold" : "normal"); m.setFontSize(11); return m.getTextWidth(t); };
+  const folder = await driveFolder();
+  const args = { fileId: GDOC_MASTER, title: nodash(c.name) + " - Top Tier Talent Group" };
+  if (folder) args.parentId = folder;
+  const copy = await tool("Google Drive", "copy_file", args);
+  if (!copy || !copy.id) throw { message: "Could not copy the resume master in Drive." };
+  const doc = docOf(await tool("Google Docs", "read_doc", { documentId: copy.id }));
+  const requests = gdocFill(doc, c.name, norm(c.resume), measure);
+  await tool("Google Docs", "update_doc", { documentId: copy.id, requests, writeControl: { requiredRevisionId: doc.revisionId } });
+  const after = docOf(await tool("Google Docs", "read_doc", { documentId: copy.id }));
+  const problems = gdocVerify(after, c.name);
+  const old = c.gdocId;
+  await saveCand({ gdocId: copy.id });
+  if (old && old !== copy.id) { try { await tool("Google Drive", "trash_file", { fileId: old }); } catch (e) {} }
+  return { id: copy.id, url: copy.viewUrl || ("https://docs.google.com/document/d/" + copy.id + "/edit"), problems };
+}
+
+async function saveDrive(btn) {
+  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    const folder = await driveFolder();
+    const title = (c.name + " - " + j.title + (j.company ? " - " + j.company : "")).replace(/[\/\\]/g, "-") + ".md";
+    const args = { title, textContent: buildMd(), contentMimeType: "text/markdown", disableConversionToGoogleType: true };
+    if (folder) args.parentId = folder;
+    const made = await tool("Google Drive", "create_file", args);
+    const old = call().driveFileId;
+    await patchCall({ driveFileId: made && made.id, savedAt: Date.now() });
+    if (old && made && made.id && old !== made.id) { try { await tool("Google Drive", "trash_file", { fileId: old }); } catch (e) {} }
+    toast("Saved to Drive, folder TTTG Call Desk.", made && (made.webViewLink || made.alternateLink || made.viewUrl || made.url));
+  } catch (e) { toast("Drive save failed: " + errText(e)); }
+  btn.disabled = false; btn.textContent = "Save .md to Drive";
+}
+
+/* ---------- PDF (biggest font 15) ---------- */
+async function savePdfBlob(blob, name, link, note) {
+  if (inApp()) { const p = await DESK.savePdf(blob, name); toast(note + "Saved to " + p, link); return; }
+  if (!dl) return toast("Downloads are not available in this view.", link);
+  await dl.save({ filename: name, data: blob }); if (link || note) toast(note + "PDF saved.", link);
+}
+async function downloadPdf() {
+  const c = cand(); if (!c) return toast("Pick a candidate first.");
+  const btn = $("bPdf"), name = nodash(c.name) + " - Top Tier Talent Group.pdf";
+  btn.disabled = true; btn.textContent = "Building...";
+  let gd = null, why = "";
+  try {
+    gd = await makeGdoc(c);
+    const p = await tool("Google Drive", "download_file_content", { fileId: gd.id, exportMimeType: "application/pdf" });
+    const b64 = findPdf64(p);
+    if (!b64) throw { message: "Google did not send the PDF back." };
+    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    await savePdfBlob(new Blob([u], { type: "application/pdf" }), name, gd.url, gd.problems.length ? "Check the Doc: " + gd.problems.join("; ") + ". " : "Google Doc made (Arial). ");
+    btn.disabled = false; btn.textContent = "Download PDF"; return;
+  } catch (e) { why = errText(e); }
+  btn.disabled = false; btn.textContent = "Download PDF";
+  try {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    const blob = buildPdf(c);
+    return savePdfBlob(blob, name, gd && gd.url, "Google Doc route failed (" + why + "), used the built-in PDF. ");
+  } catch (e) { toast("PDF failed: " + errText(e)); }
+}
+/* Older candidates saved education as plain lines, e.g. "Mechanical Engineering Technology , Red River College | December 2007"
+   followed by lines like "Majored in the HVAC elective". Sort them into qualification / institution / location / detail bullets.
+   Education dates are not part of the format contract, so they are left out. */
+const SCHOOL = /\b(college|university|universit[eé]|institute|polytechnic|school|academy|c[eé]gep|conestoga|seneca|humber|sheridan|mohawk|fanshawe|centennial|george brown|niagara|algonquin|bcit|sait|nait|red river)\b/i;
+function eduUpgrade(list) {
+  const out = [];
+  for (const e of list) {
+    if (e && typeof e === "object") { out.push(e); continue; }
+    let t = String(e || "").trim(); if (!t) continue;
+    t = t.replace(/\s*\|\s*[^|]*\d{4}[^|]*$/, "").replace(/\s*[,(-]?\s*\(?((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?\d{4}(\s*-\s*(\w+\s+)?(\d{4}|present))?\)?\s*$/i, "").trim();
+    const parts = t.split(/\s*[,|]\s*|\s+-\s+/).filter(Boolean), si = parts.findIndex(p => SCHOOL.test(p) && !/\b(diploma|degree|bachelor|master|masters|certificate|ged)\b/i.test(p));
+    if (si >= 0) {
+      out.push({ qualification: parts.slice(0, si).join(", "), institution: parts[si], location: parts.slice(si + 1).join(", "), details: [] });
+    } else if (out.length && out[out.length - 1].details) {
+      out[out.length - 1].details.push(t);
+    } else out.push({ qualification: t, institution: "", location: "", details: [] });
+  }
+  return out;
+}
+function norm(r) {
+  r = r || {};
+  const edu = eduUpgrade(AR(r.education))
+    .map(e => ({ qualification: e.qualification || "", institution: e.institution || "", location: e.location || "", details: AR(e.details).filter(Boolean) }))
+    .filter(e => e.qualification || e.institution);
+  return {
+    headline: r.headline || "", summary: r.summary || "",
+    skills: AR(r.skills).filter(Boolean),
+    experience: AR(r.experience).map(x => Object.assign({}, x, { bullets: AR(x.bullets).filter(Boolean) })),
+    education: edu,
+    certifications: AR(r.certifications).filter(Boolean),
+    other: AR(r.other_sections).filter(s => s && s.heading && AR(s.items).filter(Boolean).length)
+  };
+}
+/* Built to the TTTG Resume Format Contract 1.0.0: A4, 72 pt margins, Arial (Helvetica metrics), 115% spacing,
+   name 15 bold, title 12 bold, headings 12 bold, body 11, right tab 453.5 pt, bullets 18/36 pt, two-column skills and certifications. */
+function buildPdf(c) {
+  const r = norm(c.resume);
+  const d = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
+  const W = 595.28, H = 841.89, L = 72, R = 72, T = 72, B = 72, CW = W - L - R, TAB = L + 453.5;
+  const lh = fs => fs * 1.3225;
+  let y = T;
+  const need = h => { if (y + h > H - B) { d.addPage(); y = T; } };
+  const font = st => d.setFont("helvetica", st === "b" ? "bold" : st === "i" ? "italic" : st === "bi" ? "bolditalic" : "normal");
+  const toks = (segs, digits) => { const out = []; segs.forEach(s => nodash(s.t).split(/\s+/).filter(Boolean).forEach(w => out.push({ w, st: digits && s.st === "n" && /\d/.test(w) ? "b" : s.st }))); return out; };
+  const wrapT = (tokens, width, fs) => {
+    d.setFontSize(fs); font("n"); const sp = d.getTextWidth(" "); const lines = []; let line = [], lw = 0;
+    for (const t of tokens) { font(t.st); t.ww = d.getTextWidth(t.w); if (line.length && lw + sp + t.ww > width) { lines.push(line); line = []; lw = 0; } lw += (line.length ? sp : 0) + t.ww; line.push(t); }
+    if (line.length) lines.push(line); return { lines, sp };
+  };
+  const drawL = (line, x, fs, sp) => { let xx = x; d.setFontSize(fs); for (const t of line) { font(t.st); d.text(t.w, xx, y + fs); xx += t.ww + sp; } };
+  const flow = (segs, fs = 11, digits = false) => { const { lines, sp } = wrapT(toks(segs, digits), CW, fs); for (const ln of lines) { need(lh(fs)); drawL(ln, L, fs, sp); y += lh(fs); } };
+  const dot = (x) => { d.setFontSize(11); font("n"); d.text("•", x + 18, y + 11); };
+  const bullets = (items, digits = true) => items.forEach(t => { const { lines, sp } = wrapT(toks([{ t, st: "n" }], digits), CW - 36, 11); lines.forEach((ln, i) => { need(lh(11)); if (!i) dot(L); drawL(ln, L + 36, 11, sp); y += lh(11); }); });
+  const cols = items => {
+    const half = Math.ceil(items.length / 2), cw = (CW - 36) / 2;
+    const m = items.map(t => wrapT(toks([{ t, st: "n" }]), cw - 36, 11));
+    const hh = (a, b) => m.slice(a, b).reduce((s, x) => s + x.lines.length, 0) * lh(11);
+    const hmax = Math.max(hh(0, half), hh(half, items.length));
+    if (hmax > H - T - B) { bullets(items, false); return; }
+    need(hmax); const y0 = y;
+    [[0, half, L], [half, items.length, L + cw + 36]].forEach(([a, b, x]) => { y = y0; for (let i = a; i < b; i++) m[i].lines.forEach((ln, k) => { if (!k) dot(x); drawL(ln, x + 36, 11, m[i].sp); y += lh(11); }); });
+    y = y0 + hmax;
+  };
+  const heading = t => { need(lh(11) + lh(12) + lh(11) * 2); y += lh(11); d.setFontSize(12); font("b"); d.text(t, L, y + 12); y += lh(12); };
+  const tabLine = (left, lst, right) => {
+    d.setFontSize(11); font("n"); const rt = nodash(right || ""); const rw = rt ? d.getTextWidth(rt) + 12 : 0;
+    const w = wrapT(toks([{ t: left || "", st: lst }]), TAB - L - rw, 11);
+    if (!w.lines.length && rt) w.lines.push([]);
+    w.lines.forEach((ln, i) => { need(lh(11)); drawL(ln, L, 11, w.sp); if (!i && rt) { font("n"); d.setFontSize(11); d.text(rt, TAB, y + 11, { align: "right" }); } y += lh(11); });
+  };
+
+  const lw0 = 150, lh0 = lw0 * 175 / 640; d.addImage(LOGO, "PNG", (W - lw0) / 2, 26, lw0, lh0);
+  const nm = wrapT(toks([{ t: c.name || "", st: "b" }]), CW, 15), tt = r.headline ? wrapT(toks([{ t: r.headline, st: "b" }]), CW, 12) : { lines: [] };
+  need(nm.lines.length * lh(15) + tt.lines.length * lh(12));
+  nm.lines.forEach(ln => { drawL(ln, L, 15, nm.sp); y += lh(15); });
+  tt.lines.forEach(ln => { drawL(ln, L, 12, tt.sp); y += lh(12); });
+  if (r.summary) { heading("Profile Summary"); flow([{ t: r.summary, st: "n" }], 11, true); }
+  if (r.skills.length) { heading("Skills"); cols(r.skills); }
+  if (r.experience.length) {
+    heading("Professional Experience");
+    r.experience.forEach((x, i) => {
+      if (i) y += lh(11);
+      need(lh(11) * 3);
+      tabLine(x.title, "b", x.dates); tabLine(x.company, "i", x.location);
+      bullets(x.bullets);
+    });
+  }
+  if (r.education.length) {
+    heading("Education and Training");
+    r.education.forEach(e => {
+      need(lh(11) * 2);
+      if (e.qualification) flow([{ t: e.qualification, st: "b" }]);
+      const segs = []; if (e.institution) segs.push({ t: e.institution, st: "i" }); if (e.location) segs.push({ t: (e.institution ? "- " : "") + e.location, st: "n" });
+      if (segs.length) flow(segs);
+      bullets(e.details);
+    });
+  }
+  if (r.certifications.length) { heading("Certifications"); cols(r.certifications); }
+  r.other.forEach(s => { heading(nodash(s.heading)); bullets(AR(s.items).filter(Boolean)); });
+  return d.output("blob");
+}
+
+/* ---------- resume editing ---------- */
+function setPath(k, val) {
+  const c = cand(); if (!c) return;
+  const r = JSON.parse(JSON.stringify(c.resume || {})); r.education = norm(r).education;
+  const v = nodash(val).replace(/\s+/g, " ").trim(), p = k.split("."), i = +p[1];
+  const setList = (arr, j) => { if (v) arr[j] = v; else arr.splice(j, 1); };
+  if (p[0] === "name") return v && v !== c.name ? saveCand({ name: v }) : null;
+  if (p[0] === "headline" || p[0] === "summary") r[p[0]] = v;
+  else if (p[0] === "skills") { r.skills = r.skills || []; setList(r.skills, i); }
+  else if (p[0] === "cert") { r.certifications = r.certifications || []; setList(r.certifications, i); }
+  else if (p[0] === "exp") { const x = r.experience[i]; if (!x) return; if (p[2] === "b") setList(x.bullets, +p[3]); else x[p[2]] = v; }
+  else if (p[0] === "edu") {
+    const e = r.education[i]; if (!e) return;
+    if (p[2] === "d") setList(e.details, +p[3]); else e[{ q: "qualification", inst: "institution", loc: "location" }[p[2]]] = v;
+    if (!e.qualification && !e.institution) r.education.splice(i, 1);
+  }
+  else if (p[0] === "oth") { const s = AR(r.other_sections)[i]; if (!s) return; if (p[2] === "h") s.heading = v; else setList(s.items, +p[3]); }
+  if (JSON.stringify(r) !== JSON.stringify(c.resume || {})) saveCand({ resume: r });
+}
+const ed = (k, html, cls) => `<span${cls ? ` class="${cls}"` : ""} contenteditable="true" spellcheck="true" data-k="${k}">${html}</span>`;
+const digits = s => esc(nodash(s)).replace(/(\S*\d\S*)/g, "<b>$1</b>");
+function resumeHtml(c) {
+  const r = norm(c.resume), t = s => esc(nodash(s));
+  const S = (title, body) => body ? `<div class="gap"></div><div class="h2">${title}</div>${body}` : "";
+  const li = (k, html) => `<li>${ed(k, html)}</li>`;
+  let h = `<div class="paper"><img class="logo" src="${LOGO}" alt="Top Tier Talent Group"><div class="nm">${ed("name", t(c.name))}</div>${r.headline ? `<div class="hl">${ed("headline", t(r.headline))}</div>` : ""}`;
+  h += S("Profile Summary", r.summary ? `<p>${ed("summary", digits(r.summary))}</p>` : "");
+  h += S("Skills", r.skills.length ? `<ul class="cols">${r.skills.map((s, i) => li("skills." + i, t(s))).join("")}</ul>` : "");
+  h += S("Professional Experience", r.experience.map((x, i) => (i ? '<div class="gap"></div>' : "") +
+    `<div class="row"><span class="b">${ed("exp." + i + ".title", t(x.title))}</span><span>${ed("exp." + i + ".dates", t(x.dates))}</span></div>` +
+    `<div class="row"><span class="i">${ed("exp." + i + ".company", t(x.company))}</span><span>${ed("exp." + i + ".location", t(x.location))}</span></div>` +
+    (x.bullets.length ? `<ul>${x.bullets.map((b, j) => li("exp." + i + ".b." + j, digits(b))).join("")}</ul>` : "")).join(""));
+  h += S("Education and Training", r.education.map((e, i) => (e.qualification ? `<p class="b">${ed("edu." + i + ".q", t(e.qualification))}</p>` : "") +
+    (e.institution || e.location ? `<p>${e.institution ? `<span class="i">${ed("edu." + i + ".inst", t(e.institution))}</span>` : ""}${e.institution && e.location ? " - " : ""}${e.location ? ed("edu." + i + ".loc", t(e.location)) : ""}</p>` : "") +
+    (e.details.length ? `<ul>${e.details.map((b, j) => li("edu." + i + ".d." + j, t(b))).join("")}</ul>` : "")).join(""));
+  h += S("Certifications", r.certifications.length ? `<ul class="cols">${r.certifications.map((s, i) => li("cert." + i, t(s))).join("")}</ul>` : "");
+  r.other.forEach((s, i) => { h += `<div class="gap"></div><div class="h2">${ed("oth." + i + ".h", t(s.heading))}</div><ul>${AR(s.items).filter(Boolean).map((x, j) => li("oth." + i + ".k." + j, t(x))).join("")}</ul>`; });
+  return h + "</div>";
+}
+
+/* ---------- modal ---------- */
+function closeModal() { $("modal").classList.remove("on"); $("sheet").innerHTML = ""; }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+function intakeSheet(kind) {
+  const titles = { cand: "Add candidate", job: "Add job", src: "Add source for this job" };
+  const hints = { cand: "Drop a resume (PDF, DOCX, TXT) or paste the text.", job: "Drop the job description or intake, paste it, or pull a doc from Drive.", src: "Intake form, cheat sheet, notes on the company or job." };
+  const sh = $("sheet");
+  sh.innerHTML = `<h2>${titles[kind]}</h2>
+    ${kind === "src" ? '<input type="text" id="mLabel" placeholder="Label, for example Intake form" style="margin-bottom:8px">' : ""}
+    <div class="drop" id="mDrop">${hints[kind]}<br><label for="mFile">Choose a file</label><input type="file" id="mFile" hidden accept=".pdf,.docx,.txt,.md"></div>
+    ${kind !== "cand" ? '<div class="row2"><input type="text" id="mQ" placeholder="Search Google Drive by file name"><button class="btn" id="mFind">Find</button></div><div class="dres" id="mRes"></div>' : ""}
+    <textarea id="mText" placeholder="Or paste text here"></textarea>
+    <div class="acts"><span id="mBusy"></span><button class="btn" id="mCancel">Cancel</button><button class="btn dark" id="mGo">Read it</button></div>`;
+  $("modal").classList.add("on");
+  const drop = $("mDrop"), ta = $("mText"), busy = $("mBusy");
+  const take = async f => { busy.innerHTML = '<span class="busy">Reading file</span>'; try { ta.value = await fileText(f); if (kind === "src" && !$("mLabel").value) $("mLabel").value = f.name.replace(/\.[^.]+$/, ""); busy.textContent = ""; } catch (e) { busy.textContent = errText(e); } };
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) take(f); });
+  $("mFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) take(f); });
+  $("mCancel").onclick = closeModal;
+  if ($("mFind")) {
+    const find = async () => {
+      const q = $("mQ").value.trim(); if (!q) return; const res = $("mRes"); res.innerHTML = '<span class="busy">Searching Drive</span>';
+      try {
+        const files = arr(await tool("Google Drive", "search_files", { query: "title contains '" + q.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "' and trashed = false", pageSize: 10, excludeContentSnippets: true }));
+        res.innerHTML = ""; if (!files.length) res.textContent = "No files found.";
+        files.forEach(f => { const b = document.createElement("button"); b.textContent = f.title || f.name || f.id; b.onclick = async () => {
+          res.innerHTML = '<span class="busy">Opening</span>';
+          try { ta.value = asText(await tool("Google Drive", "read_file_content", { fileId: f.id })); if (kind === "src" && !$("mLabel").value) $("mLabel").value = f.title || f.name || ""; res.innerHTML = ""; } catch (e) { res.textContent = errText(e); }
+        }; res.append(b); });
+      } catch (e) { res.textContent = errText(e); }
+    };
+    $("mFind").onclick = find; $("mQ").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
+  }
+  $("mGo").onclick = async () => {
+    const text = ta.value.trim(); if (text.length < 20) { busy.textContent = "Add a file or paste some text first."; return; }
+    $("mGo").disabled = true; busy.innerHTML = '<span class="busy">Claude is reading it</span>';
+    try {
+      if (kind === "cand") await addCandidate(text); else if (kind === "job") await addJob(text); else await addSource($("mLabel").value.trim(), text);
+      closeModal();
+    } catch (e) { $("mGo").disabled = false; busy.textContent = errText(e); }
+  };
+  setTimeout(() => ta.focus(), 50);
+}
+function emailSheet(em) {
+  const c = cand() || {};
+  $("sheet").innerHTML = `<h2>After-call email</h2>
+    <div class="lbl">To</div><input type="email" id="eTo">
+    <div class="lbl" style="margin-top:8px">Subject</div><input type="text" id="eSub">
+    <div class="lbl" style="margin-top:8px">Body</div><textarea id="eBody" style="min-height:260px"></textarea>
+    <div class="acts"><span class="lbl">Your Gmail signature is added. Nothing is sent.</span><button class="btn" id="eRedo">Redo</button><button class="btn" id="eCancel">Close</button><button class="btn dark" id="eGo">Create Gmail draft</button></div>`;
+  $("eTo").value = c.email || ""; $("eSub").value = em.subject || ""; $("eBody").value = em.body || "";
+  $("modal").classList.add("on");
+  $("eCancel").onclick = async () => { await patchCall({ email: { subject: $("eSub").value, body: $("eBody").value } }); closeModal(); };
+  $("eRedo").onclick = () => { closeModal(); makeEmail(); };
+  $("eGo").onclick = () => gmailDraft($("eTo").value.trim(), $("eSub").value, $("eBody").value, $("eGo"));
+}
+
+/* ---------- house rules, applied to everything the desk makes ---------- */
+/* No em dashes, en dashes, tildes or semicolons. Never write "unknown", "TBD" and the like: leave it out instead. */
+const RULE_FILLER = /^(unknown|n\/a|na|none|not stated|not provided|not confirmed|tbd|to be confirmed|-)$/i;
+const ruleFix = s => nodash(s).replace(/\s*;\s*/g, ", ").replace(/~/g, "").replace(/\s{2,}/g, " ").trim();
+function ruleDeep(v) {
+  if (Array.isArray(v)) return v.map(ruleDeep).filter(x => x !== "" && x != null && !(typeof x === "object" && !Array.isArray(x) && !Object.values(x).some(y => String(y || "").trim())));
+  if (v && typeof v === "object") { const o = {}; for (const k in v) o[k] = ruleDeep(v[k]); return o; }
+  if (typeof v === "string") { const t = ruleFix(v); return RULE_FILLER.test(t) ? "" : t; }
+  return v;
+}
+
+/* ---------- From Loxo: job, then pipeline, then person ---------- */
+const LX = "Loxo";
+let lxStageMap = null;
+async function lxStages() {
+  if (lxStageMap) return lxStageMap;
+  const m = {};
+  try { const r = await tool(LX, "workflow_stages_index", {}); arr(r && r.result ? r.result : r).forEach(s => { if (s && s.id != null) m[s.id] = s.name; }); } catch (e) {}
+  return lxStageMap = m;
+}
+const lxTerms = s => String(s || "").replace(/[+\-!(){}\[\]^"~*?:\\\/&|]/g, " ").replace(/\s+/g, " ").trim();
+function stripHtml(s) { const d = new DOMParser().parseFromString(String(s || ""), "text/html"); return (d.body.textContent || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(); }
+const nm = v => v && typeof v === "object" ? (v.name || v.title || "") : (v || "");
+/* Loxo's full person record (people_show) turned into resume-like text. Field names vary, so the raw record follows for Claude to read. */
+function profileText(p, fallback) {
+  p = (p && (p.person || p)) || {};
+  const L = [], add = (...xs) => { const t = xs.map(x => String(x == null ? "" : x).trim()).filter(Boolean).join(" | "); if (t) L.push(t); };
+  add(p.name || nm(fallback)); add(p.current_title || (fallback && fallback.title), p.current_company || (fallback && fallback.company)); add(p.location || p.macro_address || p.city);
+  AR(p.emails || p.person_emails).forEach(e => add("Email: " + (e && (e.value || e.email) || e)));
+  AR(p.phones || p.person_phones).forEach(e => add("Phone: " + (e && (e.value || e.number) || e)));
+  if (p.description || p.summary || p.bio) L.push("", "SUMMARY", stripHtml(p.description || p.summary || p.bio));
+  const jobs = AR(p.job_profiles || p.person_job_profiles);
+  if (jobs.length) { L.push("", "EXPERIENCE"); jobs.forEach(j => { add(j.title, nm(j.company) || j.company_name, [j.start_month, j.start_year].filter(Boolean).join("/") + (j.start_year ? " - " + (j.current || (!j.end_year && !j.end_date) ? "Present" : [j.end_month, j.end_year].filter(Boolean).join("/")) : ""), j.location); if (j.description) L.push(stripHtml(j.description)); }); }
+  const edu = AR(p.education_profiles || p.person_education_profiles);
+  if (edu.length) { L.push("", "EDUCATION"); edu.forEach(e => { add(e.degree, e.field_of_study || e.major, nm(e.school) || e.school_name, e.location); if (e.description) L.push(stripHtml(e.description)); }); }
+  const sk = AR(p.skillsets || p.skills);
+  if (sk.length) { L.push("", "SKILLS"); L.push(sk.map(nm).filter(Boolean).join(", ")); }
+  return L.join("\n") + "\n\n=== FULL LOXO RECORD (for reference) ===\n" + cut(JSON.stringify(p), 30000);
+}
+function jobText(x, full) {
+  const j = (full && (full.job || full)) || {};
+  const parts = [x.title, x.company, x.place].filter(Boolean).join(" | ");
+  const desc = stripHtml(j.description || j.job_description || j.public_description || "");
+  return parts + (desc ? "\n\n" + desc : "") + "\n\n=== FULL LOXO JOB RECORD (for reference) ===\n" + cut(JSON.stringify(j), 20000);
+}
+function loxoSheet() {
+  const sh = $("sheet");
+  sh.innerHTML = `<h2>From Loxo</h2>
+    <p class="lbl">Pick a job, then a person in its pipeline. This only reads Loxo. Nothing is written until you press Send to Loxo.</p>
+    <div class="row2"><input type="text" id="lqJ" placeholder="Job title or company"><button class="btn" id="lfJ">Find job</button></div>
+    <div class="dres" id="lrJ"></div>
+    <div id="lPipe"></div>
+    <div class="acts"><span id="lBusy"></span><button class="btn" id="lCancel">Close</button></div>`;
+  $("modal").classList.add("on");
+  const busy = $("lBusy"), res = $("lrJ"), pipe = $("lPipe");
+  $("lCancel").onclick = closeModal;
+  const findJob = async () => {
+    const q = lxTerms($("lqJ").value); res.innerHTML = '<span class="busy">Searching Loxo</span>'; pipe.innerHTML = "";
+    try {
+      const r = await tool(LX, "jobs_index", Object.assign({ per_page: 15 }, q ? { query: q } : {}));
+      const list = arr(r && r.results ? r.results : r).map(x => ({ id: x.id, title: x.title || "", company: nm(x.company), place: x.macro_address || "", status: nm(x.status) }));
+      res.innerHTML = ""; if (!list.length) res.textContent = "No jobs found. Try fewer words.";
+      list.forEach(x => { const b = document.createElement("button"); b.textContent = [x.title, x.company, x.place, x.status].filter(Boolean).join("  |  "); b.onclick = () => openPipe(x); res.append(b); });
+    } catch (e) { res.textContent = errText(Object.assign({ server: "Loxo" }, e)); }
+  };
+  const openPipe = async x => {
+    res.innerHTML = `<p><b>${esc(x.title)}</b>${x.company ? " | " + esc(x.company) : ""} <a href="#" id="lBack" class="lbl">Change job</a></p>`;
+    $("lBack").onclick = ev => { ev.preventDefault(); findJob(); };
+    pipe.innerHTML = '<span class="busy">Loading the pipeline</span>';
+    try {
+      const [r, stages] = await Promise.all([tool(LX, "candidates_job_index", { job_id: Number(x.id), per_page: 100 }), lxStages()]);
+      const people = arr(r && r.candidates ? r.candidates : r).filter(c => c && c.person).map(c => ({ p: c.person, stage: stages[c.workflow_stage_id] || "" }));
+      if (!people.length) { pipe.innerHTML = '<p class="lbl">Nobody in this pipeline yet.</p>'; return; }
+      pipe.innerHTML = `<input type="text" id="lFilter" placeholder="Filter ${people.length} people by name or stage" style="margin:4px 0 8px"><div class="dres" id="lPeople" style="max-height:260px"></div>`;
+      const draw = () => {
+        const f = $("lFilter").value.trim().toLowerCase(), box = $("lPeople"); box.innerHTML = "";
+        people.filter(o => !f || (o.p.name + " " + o.stage).toLowerCase().includes(f)).forEach(o => {
+          const b = document.createElement("button");
+          b.textContent = [o.p.name, [o.p.current_title, o.p.current_company].filter(Boolean).join(", "), o.stage].filter(Boolean).join("  |  ");
+          b.onclick = () => takePerson(x, o.p); box.append(b);
+        });
+      };
+      $("lFilter").oninput = draw; draw();
+    } catch (e) { pipe.textContent = errText(Object.assign({ server: "Loxo" }, e)); }
+  };
+  const takePerson = async (x, person) => {
+    busy.innerHTML = '<span class="busy">Pulling from Loxo</span>';
+    for (const b of sh.querySelectorAll("button")) b.disabled = true;
+    try {
+      const [full, fullJob] = await Promise.all([
+        tool(LX, "people_show", { id: Number(person.id) }).catch(() => null),
+        tool(LX, "jobs_show", { id: Number(x.id) }).catch(() => null)]);
+      let jobId = (Object.entries(S.jobs).find(([, j]) => String(j.loxoJobId) === String(x.id)) || [])[0], newJob = false;
+      if (!jobId) {
+        jobId = uid("j"); newJob = true;
+        const doc = { title: nodash(x.title || "New job"), company: nodash(x.company), location: nodash(x.place), jd: cut(jobText(x, fullJob), 120000), sources: [], brain: null,
+          loxoJobId: x.id, loxoJobName: x.title + (x.company ? " | " + x.company : ""), createdAt: Date.now() };
+        S.jobs[jobId] = doc; await put("jobs", jobId, doc);
+      }
+      let candId = (Object.entries(S.cands).find(([, c]) => String(c.loxoPersonId) === String(person.id)) || [])[0];
+      if (!candId) {
+        busy.innerHTML = '<span class="busy">Claude is reading the profile</span>';
+        const text = profileText(full, { name: person.name, title: person.current_title, company: person.current_company });
+        const r = await ask(P_CAND, "=== CANDIDATE PROFILE FROM LOXO ===\n" + cut(text, 60000), { json: true });
+        candId = uid("c");
+        const doc = { name: nodash(r.name || person.name || "New candidate"), phone: r.phone || "", email: r.email || "", resumeText: cut(text, 120000), resume: r.resume || {},
+          loxoPersonId: person.id, loxoPersonName: person.name, fromLoxo: true, createdAt: Date.now() };
+        S.cands[candId] = doc; await put("cands", candId, doc);
+        if (!full) toast("Loxo sent only the basics for this person. Add their resume with + Candidate if it looks thin.");
+      }
+      S.candId = candId; S.jobId = jobId; S.view = "resume"; txDirty = false; closeModal(); render();
+      toast("Pulled from Loxo and linked: " + (S.cands[candId].name || "") + " for " + (S.jobs[jobId].title || ""));
+      if (newJob || !S.jobs[jobId].brain) buildBrief();
+    } catch (e) {
+      busy.textContent = errText(Object.assign({ server: "Loxo" }, e));
+      for (const b of sh.querySelectorAll("button")) b.disabled = false;
+    }
+  };
+  $("lfJ").onclick = findJob;
+  $("lqJ").addEventListener("keydown", e => { if (e.key === "Enter") findJob(); });
+  setTimeout(() => $("lqJ").focus(), 50);
+  findJob();
+}
+
+/* ---------- Interview prep pack (candidate-facing) ---------- */
+const P_PREP = `Write an interview prep guide that Ja, an agency recruiter at Top Tier Talent Group, sends to a candidate before a client interview. The candidate reads it. It must look like an industry briefing: few words, clear labels, no fluff.
+
+HARD RULES
+- Only use facts from the sources given: role brief, job description, company research, fit check, the candidate's resume, interview details and Ja's call notes. Never invent company facts, numbers, people, processes or interview steps. If something is not known, leave it out. Never write "unknown", "TBD", "to be confirmed" or anything like it.
+- Never mention pay, the client's fee, the candidate's contact details, or anything the candidate said privately on the call that they would not want repeated. Use the call only to pick which of their real experience to lead with.
+- No em dashes, en dashes, tildes or semicolons. Short, plain, warm words. Talk to the candidate as "you".
+- facts: 0 to 4 short hard facts about the company that the sources state (for example a number of sites, employees, years, a main customer group). num is the short figure or word, label explains it in 2 to 5 words. Leave the list empty if the sources have none.
+- steps: the interview day as 3 to 5 short steps, ONLY from the interview details given. If no interview details are given, return [].
+- your_story: 3 to 4 things to lead with. point says what to show, evidence names the real job, system, number or result from their own background that proves it.
+- questions: 6 to 8 questions they are likely to be asked for this role, each with a one or two line tip on how to answer using their own real experience.
+- ask_them: 3 to 5 good questions for the candidate to ask the interviewer.
+- watch: 0 to 3 things to be ready for, for example a gap the client may ask about, said kindly and only if the fit check shows it.
+
+Return JSON only:
+{"subtitle":"ROLE at COMPANY","lead":"two sentences on what this interview is about and why they are a fit","facts":[{"num":"","label":""}],"company":[""],"role":[""],"they_look_for":[""],"steps":[""],"your_story":[{"point":"","evidence":""}],"questions":[{"q":"","tip":""}],"ask_them":[""],"watch":[""],"bring":[""]}`;
+
+const PREP_FIELDS = [["when", "Date and time"], ["format", "Format (on site, video, phone)"], ["who", "Who they meet"], ["where", "Address or link"], ["length", "How long"], ["other", "Anything else they should know"]];
+async function buildPrep() {
+  const c = cand(), j = job(); if (!c || !j) return toast("Pick a candidate and a job first.");
+  if (!j.brain) return toast("Build the role brief first.");
+  S.view = "prep"; S.busy.prep = true; render();
+  try {
+    if (!call().fit) await checkFit();
+    const iv = call().interview || {};
+    const ivText = PREP_FIELDS.map(([k, l]) => iv[k] ? l + ": " + iv[k] : "").filter(Boolean).join("\n") || "(none given)";
+    const p = await ask(P_PREP, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain) + "\n\n=== JOB ===\n" + j.title + (j.company ? " at " + j.company : "") +
+      "\n\n=== JOB DESCRIPTION AND SOURCES ===\n" + cut(jobContext(j), 30000) + "\n\n=== INTERVIEW DETAILS ===\n" + ivText + "\n\n=== FIT CHECK ===\n" + JSON.stringify(call().fit || {}) +
+      "\n\n=== RESUME ===\n" + cut(c.resumeText, 40000) + "\n\n=== CALL NOTES (private, use only to choose what to lead with) ===\n" + cut(call().transcript || "(none)", 40000), { json: true, tier: "complex" });
+    await patchCall({ prep: ruleDeep(p), prepAt: Date.now() });
+  } catch (e) { toast("Interview prep failed: " + errText(e)); }
+  S.busy.prep = false; render();
+}
+function prepPages(c, j, p, iv) {
+  const t = s => esc(ruleFix(s)), L = a => AR(a).filter(x => String(x || "").trim());
+  const first = String(c.name || "").split(/\s+/)[0];
+  const logo = `<img class="pp-logo" src="${LOGO_CLEAR || LOGO}" alt="Top Tier Talent Group">`;
+  const foot = n => `<div class="pp-foot"><span>Top Tier Talent Group  |  Interview guide for ${t(c.name)}</span><span>${n}</span></div>`;
+  const ul = a => L(a).length ? "<ul>" + L(a).map(x => "<li>" + t(x) + "</li>").join("") + "</ul>" : "";
+  const block = (lbl, body) => body ? `<p class="pp-lbl">${lbl}</p>${body}` : "";
+  const facts = AR(p.facts).filter(f => f && f.num && f.label);
+  const steps = L(p.steps);
+  const ivRows = PREP_FIELDS.filter(([k]) => iv[k]).map(([k, l]) => `<dt>${t(l.replace(/ \(.*\)/, ""))}</dt><dd>${t(iv[k])}</dd>`).join("");
+  let h = `<div class="pp-page">${logo}<p class="pp-lbl">Candidate interview guide</p><h1>${t(first ? "Your interview, " + first : "Your interview")}</h1><p class="sub">${t(p.subtitle || (j.title + (j.company ? " at " + j.company : "")))}</p>
+    ${p.lead ? `<p class="lead">${t(p.lead)}</p>` : ""}
+    ${facts.length ? `<div class="pp-facts">${facts.map(f => `<div><b>${t(f.num)}</b><span>${t(f.label)}</span></div>`).join("")}</div>` : ""}
+    ${steps.length ? `<p class="pp-lbl">The day</p><div class="pp-flow">${steps.map((s, i) => `<div class="pp-step"><i>${i + 1}</i><span>${t(s)}</span></div>`).join("")}</div>` : ""}
+    ${ivRows ? `<dl>${ivRows}</dl>` : ""}
+    <div class="pp-cols"><div>${block("The company", ul(p.company))}</div><div>${block("The role", ul(p.role))}</div></div>
+    ${block("What they look for", ul(p.they_look_for))}${foot(1)}</div>`;
+  const story = AR(p.your_story).filter(s => s && s.point);
+  const qs = AR(p.questions).filter(q => q && q.q);
+  h += `<div class="pp-page">${logo}<p class="pp-lbl">Your story</p><h2>Lead with what you have already done</h2>
+    ${story.map(s => `<div class="pp-story"><b>${t(s.point)}</b>${t(s.evidence)}</div>`).join("")}
+    <hr><p class="pp-lbl">Likely questions</p>${qs.map(q => `<div class="pp-q"><p class="q">${t(q.q)}</p><p class="tip">${t(q.tip)}</p></div>`).join("")}${foot(2)}</div>`;
+  const urls = AR(j.researchUrls).filter(u => /^https:\/\//.test(u));
+  h += `<div class="pp-page">${logo}<p class="pp-lbl">Your turn</p><h2>Questions to ask them</h2>${ul(p.ask_them)}
+    ${L(p.watch).length ? `<hr>${block("Be ready for", ul(p.watch))}` : ""}
+    ${L(p.bring).length ? `<hr>${block("Bring", ul(p.bring))}` : ""}
+    <hr><p class="pp-lbl">Any questions before the day</p><p>Call or email Ja at Top Tier Talent Group. Good luck${first ? ", " + t(first) : ""}.</p>
+    ${urls.length ? `<hr><p class="pp-lbl">Sources</p><p class="pp-src">${urls.map(u => `<a href="${esc(u)}">${esc(u)}</a>`).join("<br>")}</p>` : ""}${foot(3)}</div>`;
+  return `<div class="pp">${h}</div>`;
+}
+function renderPrep(a) {
+  const c = cand(), j = job(), k = call();
+  if (!c) { a.innerHTML = '<div class="empty"><b>No candidate picked</b>Press From Loxo, or pick a candidate above.</div>'; return; }
+  if (!j) { a.innerHTML = '<div class="empty"><b>No job picked</b>Pick the job this interview is for.</div>'; return; }
+  const iv = k.interview || {};
+  let h = `<div class="prepform">${PREP_FIELDS.map(([key, l]) => `<div class="${key === "other" || key === "where" ? "full" : ""}"><label for="pf_${key}">${esc(l)}</label><input id="pf_${key}" data-pf="${key}" value="${esc(iv[key] || "")}"></div>`).join("")}</div>
+    <div class="prepbar"><span class="sp">Only facts from your sources go in. Pay and contact details stay out.</span>${S.busy.prep ? '<span class="busy">Writing the guide</span>' : `<button class="btn sm" id="prepBuild">${k.prep ? "Rebuild guide" : "Build guide"}</button>`}<button class="btn sm dark" id="prepPdf"${k.prep ? "" : " disabled"}>Download guide PDF</button></div>`;
+  h += k.prep ? `<div class="prepwrap pp-scale" id="ppView">${prepPages(c, j, k.prep, iv)}</div>` : `<div class="empty"><b>No interview guide yet</b>Add the interview details you know, then press Build guide.</div>`;
+  a.innerHTML = h;
+}
+/* The logo file has a white box behind it. On the cream page that box must not show, so near-white pixels become see-through. */
+let LOGO_CLEAR = "";
+async function clearLogo() {
+  if (LOGO_CLEAR) return LOGO_CLEAR;
+  try {
+    const im = new Image(); im.src = LOGO; await im.decode();
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    const g = cv.getContext("2d"); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data;
+    for (let i = 0; i < px.length; i += 4) { const m = Math.min(px[i], px[i + 1], px[i + 2]); if (m > 235) px[i + 3] = 0; else if (m > 200) px[i + 3] = Math.round(px[i + 3] * (235 - m) / 35); }
+    g.putImageData(d, 0, 0); LOGO_CLEAR = cv.toDataURL("image/png");
+  } catch (e) { LOGO_CLEAR = LOGO; }
+  return LOGO_CLEAR;
+}
+clearLogo().then(() => { if (S.view === "prep") renderDoc(); });
+async function prepPdf(btn) {
+  const c = cand(), j = job(), k = call(); if (!c || !j || !k.prep) return;
+  btn.disabled = true; btn.textContent = "Building...";
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:-10000px;top:0;width:794px";
+  await clearLogo();
+  box.innerHTML = prepPages(c, j, k.prep, k.interview || {});
+  box.querySelectorAll(".pp-page").forEach(pg => { pg.style.boxShadow = "none"; pg.style.margin = "0"; pg.style.height = "1123px"; pg.style.overflow = "hidden"; });
+  document.body.append(box);
+  try {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const d = new window.jspdf.jsPDF({ unit: "pt", format: "a4" });
+    const pages = [...box.querySelectorAll(".pp-page")];
+    for (let i = 0; i < pages.length; i++) {
+      const cv = await window.html2canvas(pages[i], { scale: 2, backgroundColor: "#F5F0E6", width: 794, height: 1123 });
+      if (i) d.addPage();
+      d.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 595.28, 841.89);
+    }
+    await savePdfBlob(d.output("blob"), nodash(c.name) + " - Interview Guide - Top Tier Talent Group.pdf", "", "Interview guide ready. ");
+    await patchCall({ prepPdfAt: Date.now() });
+  } catch (e) { toast("Guide PDF failed: " + errText(e)); }
+  box.remove(); btn.disabled = false; btn.textContent = "Download guide PDF";
+}
+$("fromLoxo").onclick = () => { if (!mcp) return toast("Loxo needs this page open in Claude."); loxoSheet(); };
+$("tabPrep").onclick = () => { if (document.activeElement && $("docArea").contains(document.activeElement)) document.activeElement.blur(); S.view = "prep"; renderDoc(); };
+$("bPrep").onclick = () => { if (call().prep) { S.view = "prep"; renderDoc(); } else buildPrep(); };
+$("docArea").addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  if (b.id === "prepBuild") buildPrep();
+  if (b.id === "prepPdf") prepPdf(b);
+});
+$("docArea").addEventListener("change", async e => {
+  const k = e.target.dataset && e.target.dataset.pf; if (!k) return;
+  const iv = Object.assign({}, call().interview || {}); iv[k] = ruleFix(e.target.value); await patchCall({ interview: iv });
+});
+
+/* ---------- render ---------- */
+function renderSelects() {
+  const cs = Object.entries(S.cands).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+  const js = Object.entries(S.jobs).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+  if (S.ready.cands && S.candId && !S.cands[S.candId]) S.candId = "";
+  if (S.ready.jobs && S.jobId && !S.jobs[S.jobId]) S.jobId = "";
+  $("candSel").innerHTML = '<option value="">' + (cs.length ? "Pick a candidate" : "No candidates yet") + "</option>" + cs.map(([id, c]) => `<option value="${esc(id)}">${esc(c.name)}</option>`).join("");
+  $("jobSel").innerHTML = '<option value="">' + (js.length ? "Pick a job" : "No jobs yet") + "</option>" + js.map(([id, j]) => `<option value="${esc(id)}">${esc(j.title + (j.company ? " | " + j.company : ""))}</option>`).join("");
+  $("candSel").value = S.candId; $("jobSel").value = S.jobId;
+  try { localStorage.setItem("cd_cand", S.candId); localStorage.setItem("cd_job", S.jobId); } catch (e) {}
+  const c = cand();
+  if (document.activeElement !== $("phone")) $("phone").value = c ? c.phone || "" : "";
+  if (document.activeElement !== $("email")) $("email").value = c ? c.email || "" : "";
+  $("phone").disabled = $("email").disabled = !c;
+  $("delCand").disabled = !c; $("delJob").disabled = !job();
+}
+function renderSources() {
+  const j = job(); $("addSrc").disabled = !j;
+  $("chips").innerHTML = j ? ['<span class="chip">Job description</span>'].concat(AR(j.sources).map(s => `<span class="chip">${esc(s.label)}<button data-rm="${esc(s.id)}" aria-label="Remove ${esc(s.label)}">&times;</button></span>`)).join("") : '<span class="lbl">Pick or add a job first.</span>';
+}
+const ul = a => { a = AR(a).filter(x => String(x || "").trim()); return a.length ? "<ul>" + a.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" : ""; };
+const sec = (title, body) => body ? "<h4>" + title + "</h4>" + body : "";
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+function renderBrief() {
+  const j = job(), el = $("brief"), acts = $("briefActs");
+  if (!j) { el.innerHTML = '<p class="lbl">Add a job to get a pitch, the company in a few lines, and questions to ask.</p>'; acts.innerHTML = ""; return; }
+  acts.innerHTML = S.busy.brief ? `<span class="busy">${esc(S.busy.brief)}</span>` : `<button class="btn sm" id="rebuild">${j.brain ? (j.stale ? "Rebuild (new sources)" : "Rebuild") : "Build brief"}</button>`;
+  const b = j.brain;
+  if (!b) { el.innerHTML = S.busy.brief ? '<p class="lbl">Working out the role, the setting and what carries over. About a minute.</p>' : '<p class="lbl">No brief yet.</p>'; return; }
+  const k = call(), f = k.fit, kv = a => { a = AR(a).filter(x => x && String(x.text || x.value || "").trim()); return a.length ? '<dl class="kv">' + a.map(x => `<dt>${esc(x.label)}</dt><dd>${esc(x.text || x.value)}</dd>`).join("") + "</dl>" : ""; };
+  let h = sec("Pitch", AR(b.pitch).filter(Boolean).length ? '<div class="pitch">' + AR(b.pitch).filter(Boolean).map(p => "<p>" + esc(p) + "</p>").join("") + "</div>" : "");
+  h += sec("The company", kv(b.company));
+  const qs = AR(b.questions).filter(Boolean);
+  h += sec("Questions", qs.length ? "<ol>" + qs.map(q => "<li>" + esc(q) + "</li>").join("") + "</ol>" : "");
+  const cs = AR(b.cheat_sheet).filter(t => t && t.term);
+  h += sec("Cheat sheet", cs.length ? '<dl class="kv">' + cs.map(t => `<dt><b>${esc(t.term)}</b></dt><dd>${esc(t.plain)}</dd>`).join("") + "</dl>" : "");
+  if (cand()) {
+    h += `<h4>This candidate ${S.busy.fit ? '<span class="busy">Checking</span>' : `<button class="btn sm" id="fitBtn">${f ? "Re-check fit" : "Check fit"}</button>`}</h4>`;
+    if (f) h += `<p><span class="v ${esc(f.verdict)}">${esc(f.verdict)}</span> &nbsp;${esc(f.headline)}</p>` + (AR(f.probe_questions).length ? '<p class="lbl">Ask them</p><ol>' + AR(f.probe_questions).map(q => "<li>" + esc(q) + "</li>").join("") + "</ol>" : "");
+  }
+  const map = AR(b.translation_map).filter(t => t && t.background);
+  h += `<details><summary>Role brain: setting and what carries over</summary>
+  ${kv(b.setting)}${sec("The job day to day", b.role_core ? "<p>" + esc(b.role_core) + "</p>" : "")}
+  ${sec("Translation map", map.length ? '<table class="map">' + map.map(t => `<tr><td>${esc(t.background)}</td><td class="v ${esc(t.verdict)}">${esc(t.verdict)}</td><td>${esc(t.why)}</td></tr>`).join("") + "</table>" : "")}
+  ${sec("Must haves", ul(b.must_haves))}${sec("Nice to haves", ul(b.nice_to_haves))}${sec("First 90 days", ul(b.first_90_days))}${sec("Watch outs", ul(b.watch_outs))}
+  ${AR(j.researchUrls).length ? '<p class="srcs">Looked up: ' + j.researchUrls.filter(u => /^https:\/\//.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(host(u))}</a>`).join(", ") + "</p>" : ""}</details>`;
+  el.innerHTML = h;
+}
+function fitHtml(f) {
+  return `<div class="fit"><div class="big v ${esc(f.verdict)}">${esc(f.verdict)}</div><p>${esc(f.headline)}</p><p class="lbl">Level: ${esc(f.level)}</p>
+  <table class="map">${AR(f.settings).map(s => `<tr><td><b>${esc(s.factor)}</b></td><td>Role: ${esc(s.role)}</td><td>Them: ${esc(s.candidate)}</td><td class="v ${esc(s.match)}">${esc(s.match)}</td></tr>`).join("")}</table>
+  <details><summary>Carries over and gaps</summary>${sec("Carries over", ul(f.carries_over))}${sec("Gaps", ul(f.gaps))}</details></div>`;
+}
+function renderDoc() {
+  const a = $("docArea"), c = cand(), k = call();
+  if (a.contains(document.activeElement) && document.activeElement !== a) return;
+  $("tabResume").setAttribute("aria-selected", S.view === "resume"); $("tabWrite").setAttribute("aria-selected", S.view === "write"); $("tabPrep").setAttribute("aria-selected", S.view === "prep");
+  $("bFlip").innerHTML = S.view === "resume" ? "Write-up view &rarr;" : "&larr; Resume view";
+  if (S.view === "prep") { $("docBusy").innerHTML = ""; $("docHint").textContent = "Candidate-facing guide. Built to the TTTG materials standard."; return renderPrep(a); }
+  $("docBusy").innerHTML = S.busy.write ? '<span class="busy">Writing</span>' : "";
+  $("docHint").textContent = S.view === "resume" ? "Click any text to edit. The PDF uses your edits." : "Edit freely. Cmd+B for bold.";
+  if (!c) { a.innerHTML = '<div class="empty"><b>No candidate picked</b>Pick one above, or press + Candidate and drop in a resume.</div>'; return; }
+  if (S.view === "resume") { a.innerHTML = resumeHtml(c); return; }
+  if (!job()) { a.innerHTML = '<div class="empty"><b>No job picked</b>Pick the job this write-up is for.</div>'; return; }
+  let h = k.fit ? fitHtml(k.fit) : "";
+  if (k.writeupHtml) {
+    h += `<div class="wubar"><span class="subj">Subject: ${esc(k.writeupSubject || "")}</span><button class="btn sm" id="wuBold"><b>B</b></button><button class="btn sm" id="wuList">Bullets</button><button class="btn sm" id="wuCopySub">Copy subject</button><button class="btn sm dark" id="wuCopy">Copy write-up</button></div>
+    <div class="wu" id="wuEd" contenteditable="true" spellcheck="true"></div>`;
+    if (AR(k.callOnly).length) h += `<div class="callonly"><b>On the call, not on the resume.</b> Get these onto the resume before it goes to the client:${ul(k.callOnly)}</div>`;
+  } else h += S.busy.write ? '<div class="empty"><b>Writing</b>Pulling the call and the resume together.</div>' : '<div class="empty"><b>No write-up yet</b>Paste the transcript on the right, then press Write-up.</div>';
+  a.innerHTML = h;
+  if ($("wuEd")) $("wuEd").innerHTML = clean(k.writeupHtml);
+}
+let txDirty = false, txT, loxoKey = "";
+function renderTx() {
+  const ok = !!callKey(), ta = $("tx");
+  ta.disabled = !ok; ta.placeholder = ok ? "Upload or paste the call transcript or your notes" : "Pick a candidate and a job first";
+  if (document.activeElement !== ta && !txDirty) ta.value = ok ? call().transcript || "" : "";
+}
+function renderLoxo() {
+  const el = $("loxo");
+  if (!LOXO) { el.innerHTML = '<p class="lx-muted">Loxo panel not loaded.</p>'; return; }
+  if (el.contains(document.activeElement)) return;
+  const c = cand(), j = job(), k = call();
+  const key = JSON.stringify([S.candId, S.jobId, c && c.loxoPersonId, j && j.loxoJobId, !!(k.transcript || "").trim(), k.loxo || null]);
+  if (key === loxoKey) return; loxoKey = key;
+  try { LOXO.render(el, { cand: c, job: j, call: k, saveCand, saveJob, saveCall: patchCall }); } catch (e) { el.innerHTML = '<p class="lx-err">Loxo panel error.</p>'; }
+}
+function render() {
+  renderSelects(); renderSources(); renderBrief(); renderDoc(); renderTx(); renderLoxo();
+  const both = !!callKey();
+  $("bWrite").disabled = !both || !!S.busy.write; $("bEmail").disabled = !both || !!S.busy.email; $("bSave").disabled = !both; $("bPdf").disabled = !cand();
+  $("bEmail").textContent = S.busy.email ? "Writing..." : "After-call email";
+  $("bPrep").disabled = !both || !!S.busy.prep; $("bPrep").textContent = S.busy.prep ? "Writing..." : "Interview prep";
+}
+
+/* ---------- events ---------- */
+$("candSel").onchange = e => { S.candId = e.target.value; txDirty = false; render(); };
+$("jobSel").onchange = e => { S.jobId = e.target.value; txDirty = false; render(); };
+$("addCand").onclick = () => intakeSheet("cand");
+$("addJob").onclick = () => intakeSheet("job");
+$("addSrc").onclick = () => job() && intakeSheet("src");
+const saveContact = async () => { const c = cand(); if (!c) return; const p = $("phone").value.trim(), m = $("email").value.trim(); if (p === (c.phone || "") && m === (c.email || "")) return; await saveCand({ phone: p, email: m }); };
+$("phone").onchange = saveContact; $("email").onchange = saveContact;
+let armed = "";
+const twoStep = (btn, key, fn) => { if (armed === key) { armed = ""; btn.textContent = "Remove"; fn(); } else { armed = key; btn.textContent = "Sure?"; setTimeout(() => { if (armed === key) { armed = ""; btn.textContent = "Remove"; } }, 3000); } };
+$("delCand").onclick = () => twoStep($("delCand"), "c", async () => { const id = S.candId; mark("Removed candidate", "cands", id, S.cands[id]); delete S.cands[id]; S.candId = ""; render(); if (db) try { await db.doc("cands/" + id).delete(); } catch (e) { toast(errText(e)); } });
+$("delJob").onclick = () => twoStep($("delJob"), "j", async () => { const id = S.jobId; mark("Removed job", "jobs", id, S.jobs[id]); delete S.jobs[id]; S.jobId = ""; render(); if (db) try { await db.doc("jobs/" + id).delete(); } catch (e) { toast(errText(e)); } });
+$("chips").addEventListener("click", async e => { const id = e.target.dataset && e.target.dataset.rm; if (!id) return; const j = job(); await saveJob({ sources: AR(j.sources).filter(s => s.id !== id), stale: true }); });
+$("brief").addEventListener("click", e => { if (e.target.id === "fitBtn") checkFit(); });
+$("briefActs").addEventListener("click", e => { if (e.target.id === "rebuild") buildBrief(); });
+const setView = v => { if (document.activeElement && $("docArea").contains(document.activeElement)) document.activeElement.blur(); S.view = v; renderDoc(); };
+$("tabResume").onclick = () => setView("resume");
+$("tabWrite").onclick = () => setView("write");
+$("bFlip").onclick = () => setView(S.view === "resume" ? "write" : "resume");
+$("bWrite").onclick = writeUp;
+$("bPdf").onclick = downloadPdf;
+$("bEmail").onclick = () => { const em = call().email; if (em && em.body) emailSheet(em); else makeEmail(); };
+$("bSave").onclick = () => saveDrive($("bSave"));
+$("bUndo").onclick = undo;
+document.addEventListener("keydown", e => {
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  e.preventDefault(); undo();
+});
+const docArea = $("docArea");
+docArea.addEventListener("keydown", e => { const t = e.target; if (t.dataset && t.dataset.k && e.key === "Enter") { e.preventDefault(); t.blur(); } });
+docArea.addEventListener("focusout", e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.k) { setPath(t.dataset.k, t.textContent); setTimeout(() => { if (!docArea.contains(document.activeElement)) renderDoc(); }, 0); }
+  if (t.id === "wuEd") { clearTimeout(wuT); saveWU(); }
+});
+let wuT;
+const saveWU = async () => { const e = $("wuEd"); if (!e) return; const html = clean(e.innerHTML); if (html !== (call().writeupHtml || "")) await patchCall({ writeupHtml: html }); };
+docArea.addEventListener("input", e => { if (e.target.id === "wuEd") { clearTimeout(wuT); wuT = setTimeout(saveWU, 1000); } });
+docArea.addEventListener("mousedown", e => { if (e.target.closest && e.target.closest("#wuBold,#wuList")) e.preventDefault(); });
+docArea.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  if (b.id === "wuBold") { document.execCommand("bold"); }
+  if (b.id === "wuList") { document.execCommand("insertUnorderedList"); }
+  if (b.id === "wuCopy") { await saveWU(); copyRich(call().writeupHtml || ""); }
+  if (b.id === "wuCopySub") { try { await navigator.clipboard.writeText(call().writeupSubject || ""); toast("Subject copied."); } catch (er) { toast("Copy was blocked."); } }
+});
+$("tx").addEventListener("input", () => { txDirty = true; $("txState").textContent = "Saving..."; clearTimeout(txT); txT = setTimeout(async () => { await patchCall({ transcript: $("tx").value }); txDirty = false; $("txState").textContent = "Saved"; render(); }, 1200); });
+const takeTx = async f => { $("txState").textContent = "Reading file..."; try { const t = await fileText(f); $("tx").value = t; await patchCall({ transcript: t }); $("txState").textContent = "Saved"; render(); } catch (e) { $("txState").textContent = errText(e); } };
+$("txFile").addEventListener("change", e => { const f = e.target.files[0]; if (f && callKey()) takeTx(f); e.target.value = ""; });
+$("tx").addEventListener("dragover", e => e.preventDefault());
+$("tx").addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f && callKey()) { e.preventDefault(); takeTx(f); } });
+$("installBtn").onclick = async () => { if (DESK && await DESK.install()) toast("Installing. Open it from your Dock or Applications."); };
+
+render();
+
+/* ---------- boot ---------- */
+(async () => {
+  const use = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  [db, sample, mcp, dl] = await Promise.all([use("db"), use("sample"), use("mcp"), use("downloads")]);
+  if (DESK) { try { await DESK.init(); $("installBtn").hidden = (await DESK.installState()) !== "available"; } catch (e) {} }
+  if (LOXO) { try { LOXO.init({ mcp, esc, toast, ask }); } catch (e) {} }
+  if (!db) banner("Open this page in Claude, signed in as the owner, to save candidates and jobs.");
+  else listen();
+  if (!sample) toast("Claude features are off in this view.");
+  loxoKey = ""; render();
+})();
+}
+</script>
+</body>
+</html>

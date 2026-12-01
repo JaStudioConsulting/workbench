@@ -1,0 +1,466 @@
+{
+  "contract_version": "1.0.0",
+  "title": "TTTG Resume Format Contract",
+  "scope": "Candidate name through the final resume section. Logo and banner are outside this contract.",
+  "artifact_type": "declarative_formatting_specification",
+  "execution_note": "An AI or application must read and implement this file. Attaching it does not install an automation or configure an MCP server.",
+  "reference": {
+    "document_id": "1Trzs63ahR-_hMaDl9PBidITnW7PS3AIdyi-Au3xvmpQ",
+    "document_url": "https://docs.google.com/document/d/1Trzs63ahR-_hMaDl9PBidITnW7PS3AIdyi-Au3xvmpQ",
+    "tab_id": "t.0",
+    "verified_revision_id": "AHj4eMSJFM6VafPoohuOfK1Y9Nj2yse-EK1010T0XydzNB5BJplA7jhnznW2v2VNEM56iBG8iRXDBW788La6ifDNWMUm_Jh9ufb2Lm42FYA",
+    "user_approved_reference": "Fictional Resume Sample 2 - Jordan Bennett - Native Template",
+    "reference_contains_fictional_example_content": true,
+    "clean_placeholder_master_document_id": null,
+    "clean_placeholder_master_status": "Not yet created. Copy the approved reference and convert its body to placeholders before using it as a production master.",
+    "original_reference_is_read_only_for_this_workflow": true
+  },
+  "units": {
+    "dimensions": "PT",
+    "line_spacing": "percentage",
+    "range_indices": "UTF-16 code units",
+    "range_end": "exclusive"
+  },
+  "page": {
+    "document_mode": "PAGES",
+    "orientation": "PORTRAIT",
+    "page_size_pt": {
+      "height": {
+        "magnitude": 841.8897637795277,
+        "unit": "PT"
+      },
+      "width": {
+        "magnitude": 595.2755905511812,
+        "unit": "PT"
+      }
+    },
+    "margins_pt": {
+      "top": 72,
+      "bottom": 72,
+      "left": 72,
+      "right": 72
+    },
+    "header_footer_margin_pt": {
+      "header": 36,
+      "footer": 36
+    },
+    "preserve_existing_colour_and_background": true,
+    "logo_and_banner": "Do not add, recreate, reposition or restyle under this contract."
+  },
+  "typography": {
+    "font_family": "Arial",
+    "candidate_name": {
+      "font_size_pt": 15,
+      "bold": true,
+      "italic": false,
+      "alignment": "START"
+    },
+    "professional_title": {
+      "font_size_pt": 12,
+      "bold": true,
+      "italic": false,
+      "alignment": "START"
+    },
+    "section_heading": {
+      "font_size_pt": 12,
+      "bold": true,
+      "italic": false,
+      "named_style_type": "NORMAL_TEXT"
+    },
+    "body": {
+      "font_size_pt": 11,
+      "bold": false,
+      "italic": false
+    },
+    "job_title": {
+      "font_size_pt": 11,
+      "bold": true,
+      "italic": false
+    },
+    "employment_dates": {
+      "font_size_pt": 11,
+      "bold": false,
+      "italic": false
+    },
+    "employer_name": {
+      "font_size_pt": 11,
+      "bold": false,
+      "italic": true
+    },
+    "location": {
+      "font_size_pt": 11,
+      "bold": false,
+      "italic": false
+    },
+    "qualification": {
+      "font_size_pt": 11,
+      "bold": true,
+      "italic": false
+    },
+    "institution_name": {
+      "font_size_pt": 11,
+      "bold": false,
+      "italic": true
+    },
+    "skills_and_certification_items": {
+      "font_size_pt": 11,
+      "bold": false,
+      "italic": false
+    }
+  },
+  "paragraph_defaults": {
+    "alignment": "START",
+    "line_spacing_percent": 115,
+    "space_above_pt": 0,
+    "space_below_pt": 0,
+    "indent_first_line_pt": 0,
+    "indent_start_pt": 0,
+    "indent_end_pt": 0,
+    "spacing_mode": "COLLAPSE_LISTS",
+    "source_observed_pagination": {
+      "keep_with_next": false,
+      "keep_lines_together": false,
+      "avoid_widow_and_orphan": true,
+      "page_break_before": false
+    },
+    "section_separation": "Preserve one empty paragraph between major sections and between jobs. Do not add repeated empty paragraphs to force page layout."
+  },
+  "section_order": [
+    "candidate_name",
+    "professional_title",
+    "profile_summary",
+    "skills",
+    "professional_experience",
+    "education_and_training",
+    "certifications",
+    "other_supported_sections"
+  ],
+  "headings": {
+    "profile_summary": "Profile Summary",
+    "skills": "Skills",
+    "professional_experience": "Professional Experience",
+    "education_and_training": "Education and Training",
+    "certifications": "Certifications"
+  },
+  "layouts": {
+    "skills": {
+      "type": "native_section_columns",
+      "column_count": 2,
+      "gap_pt": 36,
+      "separator_style": "NONE",
+      "section_break_type": "CONTINUOUS",
+      "content_flow": "Down the first column, then down the second column.",
+      "balance": "End the column section with a continuous section break and return to one column.",
+      "item_count": "Variable. Six items in the reference are an example, not a fixed limit."
+    },
+    "professional_experience": {
+      "repeated_block_order": [
+        "job_title_and_dates",
+        "employer_and_location",
+        "responsibility_bullets"
+      ],
+      "first_line": {
+        "left": "job_title",
+        "separator": "\\t",
+        "right": "employment_dates"
+      },
+      "second_line": {
+        "left": "employer_name",
+        "separator": "\\t",
+        "right": "location"
+      },
+      "tab_stop": {
+        "offset_pt": 453.5,
+        "alignment": "END"
+      },
+      "tab_stop_scope": "Preserve on the experience paragraphs already carrying it in the master. Do not add it to unrelated sections.",
+      "dates_and_locations_use_spaces_for_alignment": false,
+      "job_count": "Variable. Preserve complete native paragraph blocks when adding or removing jobs.",
+      "bullet_count_per_job": "Variable. Do not force every job to have the same number of bullets."
+    },
+    "education_and_training": {
+      "repeated_block_order": [
+        "qualification",
+        "institution_and_location",
+        "supported_detail_bullets_if_needed"
+      ],
+      "qualification_first": true,
+      "qualification_style": "qualification",
+      "institution_second": true,
+      "institution_style": "institution_name",
+      "location_style": "location",
+      "institution_location_separator": " - ",
+      "keep_qualification_with_institution": true,
+      "include_only_supplied_education_facts": true
+    },
+    "certifications": {
+      "type": "native_section_columns",
+      "column_count": 2,
+      "gap_pt": 36,
+      "separator_style": "NONE",
+      "section_break_type": "CONTINUOUS",
+      "content_flow": "Down the first column, then down the second column.",
+      "balance": "Close with a continuous section break. The following empty paragraph must be one column and have no bullet.",
+      "item_count": "Variable. Do not insert blank list items to fill either column."
+    },
+    "bullets": {
+      "native": true,
+      "bullet_preset": "BULLET_DISC_CIRCLE_SQUARE",
+      "indent_first_line_pt": 18,
+      "indent_start_pt": 36,
+      "indent_end_pt": 0,
+      "hanging_distance_pt": 18,
+      "nesting_level": 0,
+      "spacing_mode": "COLLAPSE_LISTS"
+    }
+  },
+  "variable_content_policy": {
+    "full_names": "Use the complete supplied name. Keep 15 pt bold for short and long names. Allow natural wrapping. Do not stretch text, truncate names or silently reduce font size.",
+    "professional_title": "Place below the full name, including any wrapped lines.",
+    "text_flow": "Use native flowing paragraphs. Later sections move down when preceding content expands.",
+    "pagination": "Keep the name and professional title on the same page. Keep each section heading with its first content paragraph. These are required safeguards to verify when content length changes.",
+    "empty_sections": "Omit sections with no supplied content. Remove their heading and separator together without damaging adjoining section breaks.",
+    "additional_sections": "Include only when the supplied record supports them. Use the same 12 pt heading and 11 pt body hierarchy.",
+    "facts": "Do not reuse fictional example facts, names, employers, dates, qualifications or certifications as candidate data.",
+    "structure": "Do not use layout tables, drawn text, HTML reconstruction, space padding or fixed page coordinates for resume text.",
+    "scope_changes": "Do not change page dimensions, margins, fonts or point sizes merely to force a page count."
+  },
+  "api": {
+    "preferred_route": "Copy a native master, populate and adapt complete paragraph blocks, verify native readback, then inspect every rendered page.",
+    "field_mask_rule": "Only include intended writable properties. Do not send read-only fields back as write parameters.",
+    "sequence": [
+      {
+        "order": 1,
+        "service": "Google Drive API v3",
+        "method": "files.copy",
+        "http": "POST https://www.googleapis.com/drive/v3/files/{fileId}/copy",
+        "purpose": "Copy the verified native master so its embedded objects, custom tabs and section structure survive.",
+        "body_example": {
+          "name": "Candidate Name - Top Tier Talent Group"
+        }
+      },
+      {
+        "order": 2,
+        "service": "Google Docs API v1",
+        "method": "documents.get",
+        "http": "GET https://docs.googleapis.com/v1/documents/{documentId}?includeTabsContent=true",
+        "purpose": "Resolve the copied document's tab IDs, text, paragraph boundaries, section breaks, styles and current revision."
+      },
+      {
+        "order": 3,
+        "service": "Google Docs API v1",
+        "method": "documents.batchUpdate",
+        "http": "POST https://docs.googleapis.com/v1/documents/{documentId}:batchUpdate",
+        "write_control": "Use writeControl.requiredRevisionId from the current copied document.",
+        "requests": [
+          "replaceAllText",
+          "insertText",
+          "deleteContentRange",
+          "updateTextStyle",
+          "updateParagraphStyle",
+          "createParagraphBullets",
+          "deleteParagraphBullets",
+          "insertSectionBreak",
+          "updateSectionStyle"
+        ],
+        "purpose": "Populate fixed fields and adapt variable jobs, bullets and qualifications while preserving native layout."
+      },
+      {
+        "order": 4,
+        "service": "Google Docs API v1",
+        "method": "documents.get",
+        "purpose": "Verify final content, section order, effective styles, bullet ranges, exact tab stops and absence of leftover sample content."
+      },
+      {
+        "order": 5,
+        "method": "Rendered-page inspection",
+        "purpose": "Inspect every page for overlap, clipping, stranded headings, name wrapping, date alignment and balanced columns. A successful API response is not sufficient."
+      }
+    ],
+    "field_map": {
+      "text_style": {
+        "request": "updateTextStyle",
+        "fields": [
+          "weightedFontFamily",
+          "fontSize",
+          "bold",
+          "italic"
+        ],
+        "range_fields": [
+          "tabId",
+          "startIndex",
+          "endIndex"
+        ]
+      },
+      "paragraphs": {
+        "request": "updateParagraphStyle",
+        "fields": [
+          "namedStyleType",
+          "alignment",
+          "lineSpacing",
+          "spaceAbove",
+          "spaceBelow",
+          "spacingMode",
+          "indentFirstLine",
+          "indentStart",
+          "indentEnd",
+          "keepWithNext",
+          "keepLinesTogether",
+          "avoidWidowAndOrphan",
+          "pageBreakBefore"
+        ]
+      },
+      "page_setup": {
+        "request": "updateDocumentStyle",
+        "fields": [
+          "pageSize",
+          "marginTop",
+          "marginBottom",
+          "marginLeft",
+          "marginRight",
+          "marginHeader",
+          "marginFooter",
+          "documentFormat.documentMode"
+        ]
+      },
+      "columns": {
+        "request": "updateSectionStyle",
+        "fields": [
+          "columnProperties",
+          "columnSeparatorStyle"
+        ],
+        "column_writable_fields": [
+          "paddingEnd"
+        ],
+        "column_width": "Read back the calculated width. SectionColumnProperties.width is output only."
+      },
+      "native_bullets": {
+        "request": "createParagraphBullets",
+        "field": "bulletPreset",
+        "value": "BULLET_DISC_CIRCLE_SQUARE"
+      },
+      "custom_tab_stops": {
+        "read_field": "paragraphStyle.tabStops",
+        "writable_through_docs_rest": false,
+        "preservation": "Retain the master paragraphs carrying the exact 453.5 pt END stop. Do not substitute ruler approximation."
+      }
+    },
+    "range_handling": [
+      "Resolve ranges from the current document. Do not reuse index numbers from an example document.",
+      "Earlier inserts and deletions change later UTF-16 indices. Recalculate them or process independent deletions from the end backwards.",
+      "Do not delete the required newline immediately before a section break. Preserve or deliberately rebuild the complete adjoining structure.",
+      "Preserve paragraph boundaries when replacing text in a paragraph whose custom tab stop must survive.",
+      "Fixed placeholders are suitable for replaceAllText. Variable-length lists and repeated job blocks require structural edits.",
+      "Re-read and reconcile before retrying after a revision conflict or uncertain write outcome."
+    ],
+    "request_examples_are_templates_not_ready_to_execute": true,
+    "examples": {
+      "name_text_style": {
+        "updateTextStyle": {
+          "range": {
+            "tabId": "RESOLVED_TAB_ID",
+            "startIndex": "RESOLVED_NAME_START",
+            "endIndex": "RESOLVED_NAME_END"
+          },
+          "textStyle": {
+            "weightedFontFamily": {
+              "fontFamily": "Arial"
+            },
+            "fontSize": {
+              "magnitude": 15,
+              "unit": "PT"
+            },
+            "bold": true,
+            "italic": false
+          },
+          "fields": "weightedFontFamily,fontSize,bold,italic"
+        }
+      },
+      "heading_text_style": {
+        "updateTextStyle": {
+          "range": {
+            "tabId": "RESOLVED_TAB_ID",
+            "startIndex": "RESOLVED_HEADING_START",
+            "endIndex": "RESOLVED_HEADING_END"
+          },
+          "textStyle": {
+            "fontSize": {
+              "magnitude": 12,
+              "unit": "PT"
+            },
+            "bold": true
+          },
+          "fields": "fontSize,bold"
+        }
+      },
+      "two_columns": {
+        "updateSectionStyle": {
+          "range": {
+            "tabId": "RESOLVED_TAB_ID",
+            "startIndex": "RESOLVED_SECTION_START",
+            "endIndex": "RESOLVED_SECTION_END"
+          },
+          "sectionStyle": {
+            "columnProperties": [
+              {
+                "paddingEnd": {
+                  "magnitude": 36,
+                  "unit": "PT"
+                }
+              },
+              {
+                "paddingEnd": {
+                  "magnitude": 0,
+                  "unit": "PT"
+                }
+              }
+            ],
+            "columnSeparatorStyle": "NONE"
+          },
+          "fields": "columnProperties,columnSeparatorStyle"
+        }
+      }
+    }
+  },
+  "verification": {
+    "completed_on_approved_reference": [
+      "Native text and styles read back",
+      "Name 15 pt bold",
+      "Professional title and section headings 12 pt bold",
+      "Body Arial 11 pt",
+      "Qualification before italic institution",
+      "Four experience date/location paragraphs retain exact 453.5 pt END stops",
+      "No unrelated skills/certification tab stops",
+      "Native bullet lists",
+      "Balanced two-column skills and certifications visually inspected",
+      "Original candidate and employer text removed"
+    ],
+    "not_yet_completed": [
+      "Clean placeholder master creation",
+      "Automated reusable formatter implementation",
+      "Stress tests using very long names, long job titles, multiple qualifications, extra jobs and many pages"
+    ],
+    "required_before_each_delivery": [
+      "Full source name is present without truncation",
+      "Correct section order and supported content only",
+      "No sample names, fictional employers or unfilled placeholders remain",
+      "All effective font families and sizes match the contract",
+      "Employer and institution italics are confined to their text",
+      "Dates and locations use exact preserved right tabs",
+      "No blank or accidental bullets",
+      "Column sections close and balance correctly",
+      "Name and title stay together",
+      "Headings stay with following content",
+      "Every rendered page is visually inspected",
+      "Content/privacy and native-structure validators pass"
+    ],
+    "report_success_only_after_verification": true
+  },
+  "official_references": [
+    "https://developers.google.com/workspace/docs/api/how-tos/merge",
+    "https://developers.google.com/workspace/docs/api/how-tos/format-text",
+    "https://developers.google.com/workspace/docs/api/reference/rest/v1/documents",
+    "https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/request",
+    "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/copy"
+  ]
+}
