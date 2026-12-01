@@ -1226,9 +1226,11 @@ Return JSON only:
 
 const P_EMAIL = `Write the after-call email from Ja (agency recruiter, Top Tier Talent Group) to the candidate he just spoke with.
 - Start with "Hi FIRSTNAME," using the candidate's first name.
-- Thank them for the time, recap the role in one or two lines, and recap what you agreed on the call.
-- Give clear next steps, and list anything Ja still needs from them (for example an updated resume, references, availability) only if the call shows it.
-- Short, simple, warm, human. 90 to 160 words. Plain text, no markdown.
+- One line thanking them for the time.
+- Then the role link on its own line as "Role link: URL", using only a link given under LINKS. If no link is given, leave that line out.
+- Then "What we chatted about:" followed by 3 to 6 short lines, each starting with "- ", covering what was actually discussed on the call (pay, location, timing, what they want, what they agreed to).
+- Then one or two lines of next steps, plus anything Ja still needs from them only if the call shows it.
+- Short, simple, warm, human. 80 to 160 words. Plain text, no markdown other than the "- " lines.
 - No em dashes or en dashes. No sign-off and no name at the end; his signature is added on its own.
 - Only use facts from the transcript and the role brief. Leave out the client's name if the brief says it is confidential.
 Return JSON only: {"subject":"","body":""}`;
@@ -1317,7 +1319,7 @@ async function makeEmail() {
   if (!(call().transcript || "").trim()) toast("No transcript yet, so the email will be general.");
   S.busy.email = true; render();
   try {
-    const e = await ask(P_EMAIL, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain || { title: j.title, company: j.company }) + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(call().transcript || "(none)", 60000), { json: true });
+    const e = await ask(P_EMAIL, "=== CANDIDATE ===\n" + c.name + "\n\n=== ROLE BRIEF ===\n" + briefText(j.brain || { title: j.title, company: j.company }) + "\n\n=== LINKS ===\n" + (AR(j.researchUrls).concat(AR(j.sources).map(x => x.url)).filter(u => /^https:\/\//.test(u || "")).slice(0, 5).join("\n") || "(none)") + "\n\n=== CALL TRANSCRIPT AND NOTES ===\n" + cut(call().transcript || "(none)", 60000), { json: true });
     const em = { subject: nodash(e.subject), body: nodash(e.body) };
     await patchCall({ email: em }, at); if (callKey() === at.k) emailSheet(em);
   } catch (e) { toast("Email failed: " + errText(e)); }
